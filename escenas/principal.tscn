@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/principal.gd" id="1_principal"]
+[ext_resource type="PackedScene" path="res://escenas/vistas/vista2d.tscn" id="2_vista"]
+
+[node name="Principal" type="Node"]
+script = ExtResource("1_principal")
+escena_vista = ExtResource("2_vista")

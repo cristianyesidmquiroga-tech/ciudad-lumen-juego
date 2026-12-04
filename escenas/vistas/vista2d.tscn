@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/vistas/vista2d.gd" id="1_vista"]
+[ext_resource type="Script" path="res://scripts/vistas/tablero2d.gd" id="2_tablero"]
+[ext_resource type="Resource" path="res://datos/paleta_tablero.tres" id="3_paleta"]
+[ext_resource type="Theme" path="res://recursos/tema.tres" id="4_tema"]
+
+[node name="Vista2D" type="Node"]
+script = ExtResource("1_vista")
+
+[node name="Tablero" type="Node2D" parent="."]
+script = ExtResource("2_tablero")
+paleta = ExtResource("3_paleta")
+
+[node name="Fichas" type="Node2D" parent="Tablero"]
+
+[node name="Interfaz" type="CanvasLayer" parent="."]
+
+[node name="Aviso" type="Label" parent="Interfaz"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("4_tema")
+text = "Esperando al servidor"
+horizontal_alignment = 1
+vertical_alignment = 1

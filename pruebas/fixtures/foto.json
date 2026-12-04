@@ -1,0 +1,208 @@
+{
+ "casillas": [
+  {
+   "nombre": "Salida",
+   "tipo": 0,
+   "barrio": 0
+  },
+  {
+   "nombre": "Calle del Muelle",
+   "tipo": 1,
+   "barrio": 1
+  },
+  {
+   "nombre": "Caja Vecinal",
+   "tipo": 3,
+   "barrio": 0
+  },
+  {
+   "nombre": "Callejón de las Redes",
+   "tipo": 1,
+   "barrio": 1
+  },
+  {
+   "nombre": "Calle Faro Chico",
+   "tipo": 1,
+   "barrio": 1
+  },
+  {
+   "nombre": "Estación Faro",
+   "tipo": 2,
+   "barrio": 0
+  },
+  {
+   "nombre": "Calle Guayacán",
+   "tipo": 1,
+   "barrio": 2
+  },
+  {
+   "nombre": "Pasaje Orquídea",
+   "tipo": 1,
+   "barrio": 2
+  },
+  {
+   "nombre": "Avenida Girasol",
+   "tipo": 1,
+   "barrio": 2
+  },
+  {
+   "nombre": "Comisaría",
+   "tipo": 5,
+   "barrio": 0
+  },
+  {
+   "nombre": "Calle del Mural",
+   "tipo": 1,
+   "barrio": 3
+  },
+  {
+   "nombre": "Pasaje del Taller",
+   "tipo": 1,
+   "barrio": 3
+  },
+  {
+   "nombre": "Sorpresa",
+   "tipo": 4,
+   "barrio": 0
+  },
+  {
+   "nombre": "Avenida Paleta",
+   "tipo": 1,
+   "barrio": 3
+  },
+  {
+   "nombre": "Estación Museo",
+   "tipo": 2,
+   "barrio": 0
+  },
+  {
+   "nombre": "Calle de la Plaza",
+   "tipo": 1,
+   "barrio": 4
+  },
+  {
+   "nombre": "Calle de las Frutas",
+   "tipo": 1,
+   "barrio": 4
+  },
+  {
+   "nombre": "Avenida del Granero",
+   "tipo": 1,
+   "barrio": 4
+  },
+  {
+   "nombre": "Parque Central",
+   "tipo": 6,
+   "barrio": 0
+  },
+  {
+   "nombre": "Calle del Campus",
+   "tipo": 1,
+   "barrio": 5
+  },
+  {
+   "nombre": "Caja Vecinal",
+   "tipo": 3,
+   "barrio": 0
+  },
+  {
+   "nombre": "Avenida Biblioteca",
+   "tipo": 1,
+   "barrio": 5
+  },
+  {
+   "nombre": "Calle de los Laboratorios",
+   "tipo": 1,
+   "barrio": 5
+  },
+  {
+   "nombre": "Estación Puente",
+   "tipo": 2,
+   "barrio": 0
+  },
+  {
+   "nombre": "Malecón del Río",
+   "tipo": 1,
+   "barrio": 6
+  },
+  {
+   "nombre": "Calle Puente Azul",
+   "tipo": 1,
+   "barrio": 6
+  },
+  {
+   "nombre": "Paseo de los Sauces",
+   "tipo": 1,
+   "barrio": 6
+  },
+  {
+   "nombre": "¡A la comisaría!",
+   "tipo": 7,
+   "barrio": 0
+  },
+  {
+   "nombre": "Avenida de las Torres",
+   "tipo": 1,
+   "barrio": 7
+  },
+  {
+   "nombre": "Calle de la Bolsa",
+   "tipo": 1,
+   "barrio": 7
+  },
+  {
+   "nombre": "Sorpresa",
+   "tipo": 4,
+   "barrio": 0
+  },
+  {
+   "nombre": "Plaza Cristal",
+   "tipo": 1,
+   "barrio": 7
+  },
+  {
+   "nombre": "Estación Torres",
+   "tipo": 2,
+   "barrio": 0
+  },
+  {
+   "nombre": "Mirador Alto",
+   "tipo": 1,
+   "barrio": 8
+  },
+  {
+   "nombre": "Camino del Bosque",
+   "tipo": 1,
+   "barrio": 8
+  },
+  {
+   "nombre": "Cumbre Lumen",
+   "tipo": 1,
+   "barrio": 8
+  }
+ ],
+ "jugadores": [
+  {
+   "nombre": "Ana",
+   "efectivo": 2000,
+   "posicion": 0,
+   "en_comisaria": false
+  },
+  {
+   "nombre": "Beto",
+   "efectivo": 1880,
+   "posicion": 4,
+   "en_comisaria": false
+  },
+  {
+   "nombre": "Caro",
+   "efectivo": 2000,
+   "posicion": 9,
+   "en_comisaria": true
+  }
+ ],
+ "duenos": {
+  "4": 1
+ },
+ "turno": 0
+}
