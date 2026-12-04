@@ -25,6 +25,7 @@ body.juego main { min-block-size: 100dvh; display: grid; place-items: center; }
 .rivales { display: grid; grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: .5rem; margin-block-start: .3rem; }
 .inicio .boton { justify-self: stretch; margin-block-start: .4rem; padding: .9rem; font-size: 1rem; cursor: pointer; }
 .aviso-inicio { margin: 0; min-block-size: 1.3em; text-align: center; color: #9c2f45; font-weight: 600; }
+.aviso-inicio ul { margin: .4rem 0 0; padding-inline-start: 1.2rem; text-align: start; color: var(--tinta); font-weight: 500; }
 
 /* Partida: tres columnas en pantalla ancha (jugadores | tablero | turno) */
 .juego .pantalla { position: fixed; inset: 0; inline-size: 100vw; block-size: 100dvh; aspect-ratio: auto; border-radius: 0; background: none; overflow: hidden;

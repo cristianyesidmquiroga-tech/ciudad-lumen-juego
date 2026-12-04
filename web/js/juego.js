@@ -19,7 +19,7 @@ const $ = (s) => document.querySelector(s);
 
 const pantalla = $(".pantalla");
 const inicio = $("#inicio");
-let red = null, foto = null, vista = [], posVista = [], cola = Promise.resolve(), pendientes = 0, reloj = null, segundos = 0;
+let red = null, esperando = 0, foto = null, vista = [], posVista = [], cola = Promise.resolve(), pendientes = 0, reloj = null, segundos = 0;
 const eleccion = { personaje: "gato", color: "#0090ff", ficha: "chiva" };
 
 // ---------- Inicio ----------
@@ -50,7 +50,7 @@ inicio.addEventListener("submit", async (e) => {
       red.enviar("crear_sala", { nombre });
       red.enviar("elegir", eleccion);
       for (let i = 0; i < maquinas; i++) red.enviar("agregar_maquina", { nivel });
-      red.enviar("empezar");
+      if (nivel !== "dificil") red.enviar("empezar");
     },
     alMensaje: recibir,
     alCerrar() {
@@ -61,12 +61,24 @@ inicio.addEventListener("submit", async (e) => {
 });
 
 // ---------- Mensajes ----------
-function recibir(t, d) {
+// esperando: número del pedido propio sin respuesta. Mientras tanto los botones quedan quietos.
+function recibir(t, d, n) {
+  if (n && n === esperando && (t === "error" || t === "foto")) encolar(() => { esperando = 0; });
   if (t === "error") {
     if (!inicio.hidden) { $("#aviso-inicio").textContent = d.texto ?? "No se pudo crear la partida."; $("#jugar").disabled = false; red?.cerrar(); }
     else { avisar(d.texto ?? "No se pudo hacer eso."); activarBotones(true); }
-  } else if (t === "eventos" && Array.isArray(d.eventos)) encolar(() => animar(d.eventos));
+  } else if (t === "sala" && !inicio.hidden && $("#nivel").value === "dificil" && d.ventajas?.length) mostrarVentajas(d.ventajas);
+  else if (t === "eventos" && Array.isArray(d.eventos)) encolar(() => animar(d.eventos));
   else if (t === "foto") encolar(() => aplicarFoto(d));
+}
+
+// En Difícil se ve antes de empezar qué ventajas tienen las máquinas.
+function mostrarVentajas(ventajas) {
+  $("#aviso-inicio").innerHTML = `<b>Así juegan las máquinas en Difícil:</b><ul>${ventajas.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>`;
+  const b = $("#jugar");
+  b.textContent = "Empezar partida";
+  b.disabled = false;
+  b.onclick = (e) => { e.preventDefault(); b.disabled = true; red.enviar("empezar"); };
 }
 
 function encolar(tarea) {
@@ -149,6 +161,7 @@ function pintarAcciones(f) {
   }
   for (const a of acciones.filter((x) => POR_CASILLA[x.accion])) elegirCasilla(caja, a);
   caja.querySelector("button")?.classList.add("boton-principal");
+  if (esperando) activarBotones(false);
 }
 
 function etiqueta(a) {
@@ -183,7 +196,8 @@ function boton(padre, texto, accion, datos) {
   b.textContent = texto;
   b.addEventListener("click", () => {
     activarBotones(false);
-    if (red?.enviar("accion", { accion, ...datos }) < 0) { avisar("No hay conexión con el servidor."); activarBotones(true); }
+    esperando = red?.enviar("accion", { accion, ...datos }) ?? -1;
+    if (esperando < 0) { esperando = 0; avisar("No hay conexión con el servidor."); activarBotones(true); }
   });
   padre.append(b);
 }
