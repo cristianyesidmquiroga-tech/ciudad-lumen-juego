@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ciudad Lumen · Prueba de manejo 3D</title>
+<meta name="description" content="Prototipo de Ciudad Lumen en 3D: maneja un carro de fórmula o una moto de carreras por la calle del tablero.">
+<link rel="stylesheet" href="estilo.css">
+<link rel="icon" href="../img/fichas/torre.webp" type="image/webp">
+<script type="module" src="principal.js"></script>
+</head>
+<body>
+<canvas id="escena" role="img" aria-label="Ciudad Lumen en 3D: manejas por la calle que rodea las casillas del tablero"></canvas>
+
+<section class="panel" id="elegir" aria-labelledby="t-elegir">
+  <h1 id="t-elegir">Ciudad Lumen 3D</h1>
+  <p>Elige tu ficha y maneja hasta tu casilla cada vez que tires los dados.</p>
+  <div class="fichas">
+    <button type="button" data-ficha="carro">Carro de fórmula</button>
+    <button type="button" data-ficha="moto">Moto de carreras</button>
+  </div>
+  <p class="ayuda">Teclado: W o flecha arriba acelera, S frena, A y D giran. En el celular, los botones de abajo.</p>
+</section>
+
+<div class="hud" id="hud" hidden>
+  <p class="aviso" id="aviso" role="status" aria-live="polite"></p>
+  <div class="medidores">
+    <span id="velocidad">0 km/h</span>
+    <span id="contador"></span>
+  </div>
+  <div class="dial">
+    <output id="total" aria-label="Resultado de los dados">–</output>
+    <button type="button" id="tirar">Tirar</button>
+  </div>
+</div>
+
+<div class="mandos" id="mandos" hidden>
+  <div class="grupo">
+    <button type="button" data-control="izquierda" aria-label="Girar a la izquierda">◀</button>
+    <button type="button" data-control="derecha" aria-label="Girar a la derecha">▶</button>
+  </div>
+  <div class="grupo">
+    <button type="button" data-control="frenar" aria-label="Frenar">▼</button>
+    <button type="button" data-control="acelerar" aria-label="Acelerar">▲</button>
+  </div>
+</div>
+</body>
+</html>
