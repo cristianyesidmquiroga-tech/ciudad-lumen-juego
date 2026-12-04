@@ -10,7 +10,6 @@ signal efectivo_cambiado(jugador: int, efectivo: int)
 signal turno_cambiado(jugador: int)
 signal comisaria_cambiada(jugador: int, adentro: bool)
 
-const NUM_CASILLAS := 36
 const BANCO := -1
 
 var casillas: Array[Dictionary] = []
@@ -20,12 +19,16 @@ var turno := 0
 
 
 ## Reemplaza todo con la foto del servidor; el dinero solo cambia por aquí.
-func cargar_foto(foto: Dictionary) -> void:
-	var anteriores := jugadores.duplicate(true)
-	casillas.clear()
+## Rechaza la foto entera si el tablero no forma un anillo cuadrado.
+func cargar_foto(foto: Dictionary) -> bool:
+	var nuevas: Array[Dictionary] = []
 	for c in _lista(foto, "casillas"):
 		if c is Dictionary:
-			casillas.append({"nombre": str(c.get("nombre", "")), "tipo": int(c.get("tipo", 0)), "barrio": int(c.get("barrio", 0))})
+			nuevas.append({"nombre": str(c.get("nombre", "")), "tipo": int(c.get("tipo", 0)), "barrio": int(c.get("barrio", 0))})
+	if not GeometriaTablero.valido(nuevas.size()):
+		return false
+	var anteriores := jugadores.duplicate(true)
+	casillas = nuevas
 	jugadores.clear()
 	for j in _lista(foto, "jugadores"):
 		if j is Dictionary:
@@ -40,6 +43,7 @@ func cargar_foto(foto: Dictionary) -> void:
 	for i in jugadores.size():
 		if i >= anteriores.size() or anteriores[i]["efectivo"] != jugadores[i]["efectivo"]:
 			efectivo_cambiado.emit(i, jugadores[i]["efectivo"])
+	return true
 
 
 ## Aplica un evento del servidor en orden. Devuelve false si lo ignora por datos inválidos.
@@ -93,7 +97,7 @@ func _cambiar_comisaria(j: int, adentro: bool) -> void:
 
 
 func _casilla_valida(casilla: int) -> bool:
-	return casilla >= 0 and casilla < NUM_CASILLAS
+	return casilla >= 0 and casilla < casillas.size()
 
 
 func _lista(foto: Dictionary, clave: String) -> Array:
@@ -105,6 +109,6 @@ func _jugador(d: Dictionary) -> Dictionary:
 	return {
 		"nombre": str(d.get("nombre", "")),
 		"efectivo": int(d.get("efectivo", 0)),
-		"posicion": clampi(int(d.get("posicion", 0)), 0, NUM_CASILLAS - 1),
+		"posicion": clampi(int(d.get("posicion", 0)), 0, casillas.size() - 1),
 		"en_comisaria": bool(d.get("en_comisaria", false)),
 	}

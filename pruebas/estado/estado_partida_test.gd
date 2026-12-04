@@ -28,11 +28,35 @@ func test_cargar_foto_avisa_y_solo_reporta_efectivo_que_cambio() -> void:
 
 func test_cargar_foto_ignora_datos_rotos() -> void:
 	var estado := EstadoPartida.new()
-	estado.cargar_foto({"casillas": "no es lista", "jugadores": [7, {"nombre": "Ana", "posicion": 99}], "duenos": []})
-	assert_int(estado.casillas.size()).is_equal(0)
+	var foto := AyudaPruebas.foto()
+	foto["jugadores"] = [7, {"nombre": "Ana", "posicion": 99}]
+	foto["duenos"] = []
+	assert_bool(estado.cargar_foto(foto)).is_true()
 	assert_int(estado.jugadores.size()).is_equal(1)
 	assert_int(estado.jugadores[0]["posicion"]).is_equal(35)
 	assert_int(estado.duenos.size()).is_equal(0)
+
+
+func test_cargar_foto_rechaza_tablero_que_no_cierra() -> void:
+	for casillas in ["no es lista", [], AyudaPruebas.foto_de(37)["casillas"], AyudaPruebas.foto_de(4)["casillas"]]:
+		var estado := AyudaPruebas.estado_con_foto()
+		var avisos := []
+		estado.foto_cargada.connect(func(): avisos.append(true))
+		var foto := AyudaPruebas.foto()
+		foto["casillas"] = casillas
+		foto["jugadores"][0]["efectivo"] = 1
+		assert_bool(estado.cargar_foto(foto)).is_false()
+		assert_int(estado.casillas.size()).is_equal(36)
+		assert_int(estado.jugadores[0]["efectivo"]).is_equal(2000)
+		assert_array(avisos).is_empty()
+
+
+func test_tablero_de_otro_tamano() -> void:
+	var estado := EstadoPartida.new()
+	assert_bool(estado.cargar_foto(AyudaPruebas.foto_de(48))).is_true()
+	assert_bool(estado.aplicar_evento({"tipo": "movimiento", "jugador": 0, "casilla": 47})).is_true()
+	assert_bool(estado.aplicar_evento({"tipo": "movimiento", "jugador": 0, "casilla": 48})).is_false()
+	assert_int(estado.jugadores[0]["posicion"]).is_equal(47)
 
 
 func test_evento_movimiento() -> void:

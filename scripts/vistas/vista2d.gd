@@ -29,6 +29,7 @@ func posicion_ficha(jugador: int, casilla: int) -> Vector2:
 func _al_cargar_foto() -> void:
 	_aviso.hide()
 	_tablero.mostrar(estado.casillas)
+	_ajustar()
 	for f in _fichas.get_children():
 		f.free()
 	for j in estado.jugadores.size():

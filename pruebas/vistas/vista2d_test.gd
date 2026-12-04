@@ -52,7 +52,20 @@ func test_la_vista_no_cambia_el_estado() -> void:
 
 func test_fichas_del_mismo_lugar_no_se_tapan() -> void:
 	var vista := _vista()
+	vista.conectar(AyudaPruebas.estado_con_foto())
 	var posiciones := {}
 	for j in 6:
 		posiciones[vista.posicion_ficha(j, 0)] = true
 	assert_int(posiciones.size()).is_equal(6)
+
+
+func test_tablero_de_otro_tamano_cabe_en_pantalla() -> void:
+	var vista := _vista()
+	var estado := EstadoPartida.new()
+	estado.cargar_foto(AyudaPruebas.foto_de(48))
+	vista.conectar(estado)
+	var tablero: Tablero2D = vista.get_node("Tablero")
+	assert_float(tablero.lado()).is_equal(13 * tablero.tam_celda)
+	assert_that(vista.get_node("Tablero/Fichas").get_child(0).position).is_equal(vista.posicion_ficha(0, 0))
+	var pantalla := get_viewport().get_visible_rect().size
+	assert_bool(tablero.lado() * tablero.scale.x <= minf(pantalla.x, pantalla.y)).is_true()

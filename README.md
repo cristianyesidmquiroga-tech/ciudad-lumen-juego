@@ -5,6 +5,7 @@
 Godot client for **Ciudad Lumen**, an original property-trading board game set in a fictional city, played online with play money only (lumens, `L`). All rules live in the Go server (`ciudad-lumen-servidor`); this client keeps a mirror of the state the server sends and shows it.
 
 - Godot 4.7.2, GDScript, Compatibility renderer, single-threaded web export.
+- The board size comes from the server snapshot, not from the code.
 - `EstadoPartida` mirrors the server and emits business signals (dice rolled, token moved, property bought, turn changed). Views only listen, so the 2D board can later be replaced by a 3D city without touching state or network code.
 - Tests use gdUnit4 v6.2.3 and run on every pull request with gdUnit4-action v1.4.3.
 
@@ -18,7 +19,7 @@ Cliente Godot de **Ciudad Lumen**, un juego de tablero propio de comprar calles 
 |---|---|
 | `scripts/estado/estado_partida.gd` | Espejo del estado: carga la foto del servidor, aplica sus eventos y avisa con señales (`ficha_movida`, `dados_lanzados`, `propiedad_comprada`, `turno_cambiado`) |
 | `scripts/vistas/vista_partida.gd` | Contrato común de las vistas: escuchan el estado y nunca lo cambian |
-| `escenas/vistas/vista2d.tscn` | Tablero 2D de 36 casillas con franja de color por barrio y una ficha por jugador |
+| `escenas/vistas/vista2d.tscn` | Tablero 2D con las casillas que mande el servidor (36 en el de ejemplo), franja de color por barrio y una ficha por jugador |
 | `escenas/principal.tscn` | Arma la vista activa; pasar a 3D es cambiar de escena aquí |
 | `datos/paleta_tablero.tres` | Colores de los 8 barrios y de las fichas |
 
