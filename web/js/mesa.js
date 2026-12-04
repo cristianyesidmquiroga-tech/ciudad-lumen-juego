@@ -258,7 +258,6 @@ export function mesaDe(pantalla) {
     for (const d of mesa.dados) mesa.append(d.lanzador);
     pantalla.querySelector(".centro-tab").append(mesa);
   }
-  mesa.style.setProperty("--lado", `${Math.max(26, Math.round(mesa.parentElement.clientWidth * .085))}px`);
   return mesa;
 }
 
