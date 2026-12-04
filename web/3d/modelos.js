@@ -7,7 +7,6 @@ import { GLTFLoader } from "./vendor/addons/loaders/GLTFLoader.js";
 export const MODELOS = {
   hipercarro: { archivo: "hipercarro.glb", largo: 4.6, giro: Math.PI, ojo: [-0.36, 0.98, 0.1], color: 0x5b6168, ancho: 0.96 },
   deportivo: { archivo: "deportivo.glb", largo: 4.5, giro: Math.PI, ojo: [-0.38, 1.04, 0.1], color: 0xc8202a, ancho: 1.0 },
-  moto: { archivo: "moto-deportiva.glb", largo: 2.05, giro: Math.PI, ojo: [0, 1.42, 0.05], mirada: -0.2 },
 };
 
 const plantillas = new Map();
@@ -30,7 +29,7 @@ function ajustar(escena, { largo, giro }) {
   return raiz;
 }
 
-// cargarModelos baja los tres .glb una sola vez; los vehículos usan copias.
+// cargarModelos baja los .glb una sola vez; los vehículos usan copias.
 export async function cargarModelos(base = new URL("./modelos/", import.meta.url).href) {
   const cargador = new GLTFLoader();
   await Promise.all(Object.entries(MODELOS).map(async ([tipo, m]) => {

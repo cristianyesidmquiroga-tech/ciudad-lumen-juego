@@ -3,7 +3,7 @@ import { crearCarro } from "./carro.js";
 import { crearMoto } from "./moto.js";
 import { hayModelo, copiaModelo } from "./modelos.js";
 
-// Fichas: el fórmula hecho en código y los modelos realistas (hipercarro, deportivo y moto), sin marcas. El frente mira a -Z.
+// Fichas: el fórmula y la moto hechos en código pieza por pieza, y los carros realistas (hipercarro y deportivo). El frente mira a -Z.
 // Los modelos se arman en metros y se achican a la ciudad, donde un bloque (un piso) son unos 3 m.
 export const METROS = 3;
 
@@ -17,7 +17,7 @@ const AJUSTES = {
 
 // crearVehiculo arma el modelo y su física de juego: acelera, frena, gira y rebota en el borde de la calle.
 export function crearVehiculo(tipo, color) {
-  // Si el modelo realista no cargó, la moto y los carros vuelven a los hechos en código.
+  // Si un carro realista no cargó, se usa el fórmula hecho en código.
   const modelo = hayModelo(tipo) ? copiaModelo(tipo) : tipo === "moto" ? crearMoto(color) : crearCarro(color);
   const ajuste = AJUSTES[tipo] ?? AJUSTES.carro;
   const grupo = new THREE.Group();
@@ -27,7 +27,8 @@ export function crearVehiculo(tipo, color) {
   grupo.add(modelo.grupo, cabina);
   const v = {
     tipo, grupo, cabina, cuerpo: modelo.grupo, volante: modelo.volante, ruedas: modelo.ruedas,
-    ojo: modelo.ojo.clone().divideScalar(METROS), velocidad: 0, rumbo: 0, inclinacion: 0, giro: 0,
+    ojo: modelo.ojo.clone().divideScalar(METROS), mirada: modelo.mirada ?? -0.05, espejos: modelo.espejos ?? [], pantalla: modelo.pantalla,
+    velocidad: 0, rumbo: 0, inclinacion: 0, giro: 0,
   };
   const adelante = new THREE.Vector3();
   v.direccion = () => adelante.set(-Math.sin(v.rumbo), 0, -Math.cos(v.rumbo));

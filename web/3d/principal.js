@@ -12,7 +12,6 @@ import { ambiente } from "./piezas.js";
 import { cargarModelos, hayModelo, MODELOS } from "./modelos.js";
 import { crearRetrovisor, vidrio } from "./espejos.js";
 import { crearPantalla } from "./pantalla.js";
-import { cabinaMoto } from "./cabina-moto.js";
 import { cabinaCarro } from "./cabina-carro.js";
 import { material as piezas } from "./piezas.js";
 
@@ -26,7 +25,7 @@ const lienzo = $("#escena");
 const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
 render.setPixelRatio(Math.min(devicePixelRatio, 2));
 render.shadowMap.enabled = true;
-render.shadowMap.type = THREE.PCFSoftShadowMap;
+render.shadowMap.type = THREE.PCFShadowMap;
 render.toneMapping = THREE.NeutralToneMapping;
 render.toneMappingExposure = 1.05;
 
@@ -49,7 +48,7 @@ const otros = crearOtros(escena);
 const camara = new THREE.PerspectiveCamera(72, 1, 0.03, 400);
 camara.position.set(40, 22, 40);
 camara.lookAt(0, 0, 0);
-const reloj = new THREE.Clock();
+const reloj = new THREE.Timer();
 const retrovisor = crearRetrovisor(render, escena);
 const pantalla = crearPantalla();
 const estado = { vehiculo: null, tipo: "carro", casilla: 0, destino: 0, partida: null, interfaz: null };
@@ -68,7 +67,7 @@ function subirAlVehiculo(casilla) {
   v.colocar(punto, dir);
   v.cabina.add(camara);
   camara.position.copy(v.ojo);
-  camara.rotation.set(hayModelo(estado.tipo) ? (MODELOS[estado.tipo].mirada ?? -0.05) : -0.05, 0, 0);
+  camara.rotation.set(v.mirada, 0, 0);
   escena.add(v.grupo);
   vestirCabina(v);
   estado.vehiculo = v;
@@ -79,13 +78,21 @@ function subirAlVehiculo(casilla) {
 function vestirCabina(v) {
   const tipo = estado.tipo, real = hayModelo(tipo);
   let extra = null;
-  if (tipo === "moto" && real) extra = cabinaMoto({ retrovisor, pantalla });
-  else if (real) extra = cabinaCarro({ retrovisor, pantalla, ...MODELOS[tipo] });
+  if (real) extra = cabinaCarro({ retrovisor, pantalla, ...MODELOS[tipo] });
   if (extra) {
     extra.grupo.scale.setScalar(1 / METROS);
     v.cabina.add(extra.grupo);
     v.volante = extra.volante;
-    if (tipo === "moto") v.cuerpo.visible = false;
+  } else if (tipo === "moto") {
+    for (const e of v.espejos) {
+      const cristal = vidrio(retrovisor.material, e.ancho, e.alto, e.lado < 0 ? 0 : 0.5, e.lado < 0 ? 0.5 : 1);
+      cristal.position.set(...e.posicion);
+      v.cuerpo.add(cristal);
+    }
+    const p = v.pantalla, tablero = new THREE.Mesh(new THREE.PlaneGeometry(p.ancho, p.alto), pantalla.material);
+    tablero.position.set(...p.posicion);
+    tablero.rotation.x = p.giro;
+    v.cuerpo.add(tablero);
   } else if (tipo === "carro") {
     for (const lado of [-1, 1]) {
       const cristal = vidrio(retrovisor.material, 0.11, 0.045, lado < 0 ? 0 : 0.5, lado < 0 ? 0.5 : 1);
@@ -128,7 +135,8 @@ function llegar() {
   estado.partida.llegue();
 }
 
-function cuadro() {
+function cuadro(tiempo) {
+  reloj.update(tiempo);
   const dt = Math.min(reloj.getDelta(), 0.05);
   otros.mover(dt);
   const v = estado.vehiculo;
@@ -150,13 +158,8 @@ function cuadro() {
   render.render(escena, camara);
 }
 
-// Sin pestaña visible no se dibuja: ahorra batería en el celular.
-function animar(encendido) {
-  render.setAnimationLoop(encendido ? cuadro : null);
-  if (encendido) reloj.getDelta();
-}
-document.addEventListener("visibilitychange", () => animar(!document.hidden));
-animar(true);
+// El navegador ya pausa el dibujo cuando la pestaña no se ve; dt se corta en 0,05 s al volver.
+render.setAnimationLoop(cuadro);
 
 // Los modelos realistas pesan unos 6 MB: el botón espera a que carguen; si fallan, se juega con los de código.
 cargarModelos()
