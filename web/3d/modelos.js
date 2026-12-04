@@ -5,9 +5,9 @@ import { GLTFLoader } from "./vendor/addons/loaders/GLTFLoader.js";
 // se centra, se apoya en el piso y se gira para que el frente mire a -Z, como los vehículos hechos en código.
 // giro: cuánto rotar el modelo para que el frente quede a -Z; ojo: dónde va la cámara en primera persona.
 export const MODELOS = {
-  hipercarro: { archivo: "hipercarro.glb", largo: 4.6, giro: Math.PI, ojo: [0, 1.08, -0.35] },
-  deportivo: { archivo: "deportivo.glb", largo: 4.5, giro: Math.PI, ojo: [0, 1.22, -0.25] },
-  moto: { archivo: "moto-deportiva.glb", largo: 2.05, giro: Math.PI, ojo: [0, 1.5, 0.12] },
+  hipercarro: { archivo: "hipercarro.glb", largo: 4.6, giro: Math.PI, ojo: [-0.36, 0.98, 0.1], color: 0x5b6168, ancho: 0.96 },
+  deportivo: { archivo: "deportivo.glb", largo: 4.5, giro: Math.PI, ojo: [-0.38, 1.04, 0.1], color: 0xc8202a, ancho: 1.0 },
+  moto: { archivo: "moto-deportiva.glb", largo: 2.05, giro: Math.PI, ojo: [0, 1.42, 0.05], mirada: -0.2 },
 };
 
 const plantillas = new Map();

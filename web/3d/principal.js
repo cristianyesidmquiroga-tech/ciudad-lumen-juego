@@ -9,7 +9,12 @@ import { iniciarPartida } from "./partida.js";
 import { montarInterfaz } from "./interfaz.js";
 import { semilla } from "./texturas.js";
 import { ambiente } from "./piezas.js";
-import { cargarModelos } from "./modelos.js";
+import { cargarModelos, hayModelo, MODELOS } from "./modelos.js";
+import { crearRetrovisor, vidrio } from "./espejos.js";
+import { crearPantalla } from "./pantalla.js";
+import { cabinaMoto } from "./cabina-moto.js";
+import { cabinaCarro } from "./cabina-carro.js";
+import { material as piezas } from "./piezas.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
 const SEGUNDOS_TURNO = 20;
@@ -45,6 +50,8 @@ const camara = new THREE.PerspectiveCamera(72, 1, 0.03, 400);
 camara.position.set(40, 22, 40);
 camara.lookAt(0, 0, 0);
 const reloj = new THREE.Clock();
+const retrovisor = crearRetrovisor(render, escena);
+const pantalla = crearPantalla();
 const estado = { vehiculo: null, tipo: "carro", casilla: 0, destino: 0, partida: null, interfaz: null };
 
 function ajustar() {
@@ -61,10 +68,33 @@ function subirAlVehiculo(casilla) {
   v.colocar(punto, dir);
   v.cabina.add(camara);
   camara.position.copy(v.ojo);
-  camara.rotation.set(-0.05, 0, 0);
+  camara.rotation.set(hayModelo(estado.tipo) ? (MODELOS[estado.tipo].mirada ?? -0.05) : -0.05, 0, 0);
   escena.add(v.grupo);
+  vestirCabina(v);
   estado.vehiculo = v;
   estado.casilla = casilla;
+}
+
+// vestirCabina pone lo que ve el piloto: manubrio o volante con todo su detalle, tablero vivo y espejos que reflejan.
+function vestirCabina(v) {
+  const tipo = estado.tipo, real = hayModelo(tipo);
+  let extra = null;
+  if (tipo === "moto" && real) extra = cabinaMoto({ retrovisor, pantalla });
+  else if (real) extra = cabinaCarro({ retrovisor, pantalla, ...MODELOS[tipo] });
+  if (extra) {
+    extra.grupo.scale.setScalar(1 / METROS);
+    v.cabina.add(extra.grupo);
+    v.volante = extra.volante;
+    if (tipo === "moto") v.cuerpo.visible = false;
+  } else if (tipo === "carro") {
+    for (const lado of [-1, 1]) {
+      const cristal = vidrio(retrovisor.material, 0.11, 0.045, lado < 0 ? 0 : 0.5, lado < 0 ? 0.5 : 1);
+      cristal.position.set(lado * 0.46, 0.72, -0.475);
+      v.cuerpo.add(cristal);
+    }
+    v.volante.traverse((o) => { if (o.material === piezas.pantalla) o.material = pantalla.material; });
+  }
+  retrovisor.montar(v.cabina, tipo === "moto" ? 0.4 : 0.9, tipo === "moto" ? 0.45 : 0.4);
 }
 
 // alFoto: la foto es la verdad; si la casilla cambió sin manejar (Comisaría o carta), el vehículo salta.
@@ -106,7 +136,10 @@ function cuadro() {
     const entrada = !recorrido.activo ? { detener: 1 } : recorrido.piloto ? recorrido.pilotar(v) : controles.leer();
     v.actualizar(dt, entrada, enCalle);
     if (recorrido.actualizar(dt, v).llego) llegar();
-    $("#velocidad").textContent = `${Math.round(Math.abs(v.velocidad) * METROS * 3.6)} km/h`;
+    const kmh = Math.abs(v.velocidad) * METROS * 3.6;
+    $("#velocidad").textContent = `${Math.round(kmh)} km/h`;
+    pantalla.actualizar(dt, kmh, Math.abs(v.velocidad) / 11);
+    retrovisor.actualizar();
     if (!menosMovimiento.matches) {
       camara.fov = 72 + Math.min(12, Math.abs(v.velocidad) * 1.2);
       camara.updateProjectionMatrix();
