@@ -44,7 +44,7 @@ const recorrido = crearRecorrido(escena);
 const controles = crearControles($("#mandos"));
 const otros = crearOtros(escena);
 const camara = new THREE.PerspectiveCamera(72, 1, 0.03, 400);
-camara.position.set(40, 22, 40);
+camara.position.set(58, 32, 58);
 camara.lookAt(0, 0, 0);
 const reloj = new THREE.Timer();
 const retrovisor = crearRetrovisor(render, escena);
