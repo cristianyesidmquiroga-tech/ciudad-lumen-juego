@@ -1,5 +1,14 @@
 # Reglas del repositorio
 
+## Cliente web (el que se juega hoy)
+
+Desde 2026-12-04 el juego se juega en `web/`: el tablero del diseño aprobado, en HTML, CSS y JS sin framework, conectado por WebSocket al servidor Go con el protocolo de `ciudad-lumen-servidor/docs/protocolo.md`. Godot queda para una versión 3D más adelante.
+
+- `web/js/juego.js` anima lo que llega en `eventos` y pinta la `foto`. Los botones salen solo de `acciones_posibles`, y ningún precio ni regla se decide en el cliente.
+- `web/js/conexion.js`: en 127.0.0.1 o localhost usa `ws://127.0.0.1:8080/ws`; publicado, lee `config.json`, que nginx arma con `SERVIDOR_WS`.
+- Despliegue: `docker/web.Dockerfile` (nginx sin root, puerto 8080, ruta de salud `/salud`), con las variables en `docker/.env.example`.
+- Probar en local: prender el servidor Go y servir `web/` con `python -m http.server 8765 --bind 127.0.0.1 --directory web`.
+
 Cliente Godot de Ciudad Lumen. Las reglas viven en el servidor Go (`ciudad-lumen-servidor`); aquí solo hay un espejo del estado y las vistas que lo muestran.
 
 ## Comandos
