@@ -124,8 +124,8 @@ function plantarArboles(escena, arboles) {
   const copas = new THREE.InstancedMesh(caja, new THREE.MeshLambertMaterial({ map: hojas() }), arboles.length);
   const m = new THREE.Matrix4();
   arboles.forEach(([x, z], i) => {
-    troncos.setMatrixAt(i, m.makeScale(0.5, 2.4, 0.5).setPosition(x, 1.2, z));
-    copas.setMatrixAt(i, m.makeScale(2.6, 2.2, 2.6).setPosition(x, 3.2, z));
+    troncos.setMatrixAt(i, m.makeScale(0.35, 1.2, 0.35).setPosition(x, 0.6, z));
+    copas.setMatrixAt(i, m.makeScale(1.8, 1.6, 1.8).setPosition(x, 1.9, z));
   });
   for (const malla of [troncos, copas]) {
     malla.castShadow = malla.receiveShadow = true;

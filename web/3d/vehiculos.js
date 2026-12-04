@@ -1,6 +1,8 @@
 import * as THREE from "./three.js";
 
 // Dos fichas: un carro de fórmula y una moto de carreras, de bloques y sin marcas. El frente del modelo mira a -Z.
+// Los modelos se arman en metros y se achican a la ciudad, donde un bloque (un piso) son unos 3 m.
+export const METROS = 3;
 const NEGRO = 0x15171a, METAL = 0x9aa3ab, BLANCO = 0xf2f2ee;
 
 function pieza(grupo, color, [sx, sy, sz], [x, y, z], opciones = {}) {
@@ -52,16 +54,20 @@ function moto(color) {
   return { grupo: g, ojo: new THREE.Vector3(0, 1.42, 0.2), volante };
 }
 
+// En bloques por segundo: 10 son unos 108 km/h.
 const AJUSTES = {
-  carro: { maxima: 26, aceleracion: 14, frenado: 26, reversa: 6, giro: 1.9 },
-  moto: { maxima: 28, aceleracion: 16, frenado: 22, reversa: 4, giro: 2.3 },
+  carro: { maxima: 10, aceleracion: 5, frenado: 9, reversa: 2, giro: 1.9 },
+  moto: { maxima: 11, aceleracion: 5.5, frenado: 8, reversa: 1.5, giro: 2.3 },
 };
 
 // crearVehiculo arma el modelo y su física de juego: acelera, frena, gira y rebota en el borde de la calle.
 export function crearVehiculo(tipo, color) {
   const modelo = tipo === "moto" ? moto(color) : carro(color);
   const ajuste = AJUSTES[tipo];
-  const v = { tipo, ...modelo, velocidad: 0, rumbo: 0, inclinacion: 0 };
+  const grupo = new THREE.Group();
+  modelo.grupo.scale.setScalar(1 / METROS);
+  grupo.add(modelo.grupo);
+  const v = { tipo, grupo, cuerpo: modelo.grupo, volante: modelo.volante, ojo: modelo.ojo.clone().divideScalar(METROS), velocidad: 0, rumbo: 0, inclinacion: 0 };
   const adelante = new THREE.Vector3();
   v.direccion = () => adelante.set(-Math.sin(v.rumbo), 0, -Math.cos(v.rumbo));
   v.colocar = (punto, dir) => {
@@ -78,15 +84,15 @@ function mover(v, a, dt, { acelerar = 0, frenar = 0, girar = 0, detener = 0 }, e
   if (acelerar) v.velocidad += a.aceleracion * acelerar * dt * (1 - v.velocidad / a.maxima);
   if (frenar) v.velocidad = v.velocidad > 0.5 ? v.velocidad - a.frenado * frenar * dt : Math.max(v.velocidad - 4 * dt, -a.reversa);
   if (!acelerar && !frenar && !detener) v.velocidad *= 1 - Math.min(1, 0.8 * dt);
-  const agarre = Math.min(1, Math.abs(v.velocidad) / 6) * Math.sign(v.velocidad);
+  const agarre = Math.min(1, Math.abs(v.velocidad) / 2) * Math.sign(v.velocidad);
   v.rumbo += girar * a.giro * dt * agarre * (1 - 0.35 * Math.abs(v.velocidad) / a.maxima);
   const siguiente = v.grupo.position.clone().addScaledVector(v.direccion(), v.velocidad * dt);
   if (enCalle(siguiente.x, siguiente.z)) v.grupo.position.copy(siguiente);
   else v.velocidad *= -0.25;
   v.grupo.rotation.y = v.rumbo;
-  const objetivo = v.tipo === "moto" ? -girar * 0.4 * Math.min(1, Math.abs(v.velocidad) / 14) : 0;
+  const objetivo = v.tipo === "moto" ? -girar * 0.4 * Math.min(1, Math.abs(v.velocidad) / 5) : 0;
   v.inclinacion += (objetivo - v.inclinacion) * Math.min(1, 6 * dt);
-  v.grupo.rotation.z = v.inclinacion;
+  v.cuerpo.rotation.z = v.inclinacion;
   v.volante.rotation.z = v.tipo === "moto" ? 0 : -girar * 0.5;
   if (v.tipo === "moto") v.volante.rotation.y = girar * 0.25;
 }

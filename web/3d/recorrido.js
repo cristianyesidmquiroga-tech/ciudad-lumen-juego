@@ -14,8 +14,8 @@ function crearFlecha() {
     m.rotation.y = giro;
     g.add(m);
   };
-  caja(0.22, 0.22, 1.2, -0.38, 0, -0.75);
-  caja(0.22, 0.22, 1.2, 0.38, 0, 0.75);
+  caja(0.12, 0.12, 0.65, -0.2, 0, -0.75);
+  caja(0.12, 0.12, 0.65, 0.2, 0, 0.75);
   g.visible = false;
   return g;
 }
@@ -48,13 +48,13 @@ export function crearRecorrido(escena) {
   r.actualizar = (dt, v) => {
     if (!r.activo) return { llego: false };
     r.restante = Math.max(0, r.restante - dt);
-    r.piloto = r.restante === 0;
+    r.piloto ||= r.restante === 0;
     const pos = v.grupo.position;
     const ultimo = r.puntos.length - 1;
     while (r.indice < ultimo && plano(pos, r.puntos[r.indice]) < PASO) r.indice++;
     const meta = r.puntos[r.indice];
     hacia.subVectors(meta, pos).setY(0).normalize();
-    flecha.position.copy(pos).addScaledVector(v.direccion(), 6).setY(2.4);
+    flecha.position.copy(pos).addScaledVector(v.direccion(), 4).setY(1.1);
     flecha.rotation.y = Math.atan2(-hacia.x, -hacia.z);
     const llego = r.indice === ultimo && plano(pos, meta) < LLEGADA;
     if (llego) {
@@ -69,8 +69,8 @@ export function crearRecorrido(escena) {
     const meta = r.puntos[r.indice];
     const deseado = Math.atan2(-(meta.x - v.grupo.position.x), -(meta.z - v.grupo.position.z));
     const diferencia = Math.atan2(Math.sin(deseado - v.rumbo), Math.cos(deseado - v.rumbo));
-    const cerca = r.indice === r.puntos.length - 1 && plano(v.grupo.position, meta) < 8;
-    return { acelerar: cerca ? 0.3 : 0.75, frenar: cerca && v.velocidad > 6 ? 1 : 0, girar: Math.max(-1, Math.min(1, diferencia * 2)) };
+    const cerca = r.indice === r.puntos.length - 1 && plano(v.grupo.position, meta) < 6;
+    return { acelerar: cerca ? 0.3 : 0.75, frenar: cerca && v.velocidad > 2.5 ? 1 : 0, girar: Math.max(-1, Math.min(1, diferencia * 2)) };
   };
 
   return r;

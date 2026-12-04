@@ -1,8 +1,9 @@
 import * as THREE from "./three.js";
 import { fachada, vitrina, techo } from "./texturas.js";
 
-export const ALTO_PISO = 1.5;
-const ALTO_BAJA = 1.8;
+// Misma escala que los lotes del diseño: un piso es un bloque.
+export const ALTO_PISO = 1;
+const ALTO_BAJA = 1.2;
 
 const materiales = new Map();
 function material(clave, crear) {
@@ -46,8 +47,8 @@ export function construirEdificio({ ancho, fondo, pisos, tipo, azar }) {
   const tope = ALTO_BAJA + alto;
   const detalles = [];
   const d = (clase, x, y, z, sx, sy, sz, color) => detalles.push({ clase, x, y, z, sx, sy, sz, color });
-  d("concreto", 0, ALTO_BAJA, 0, ancho + 0.2, 0.2, fondo + 0.2);
-  d("concreto", 0, tope + 0.17, 0, ancho + 0.4, 0.34, fondo + 0.4);
+  d("concreto", 0, ALTO_BAJA, 0, ancho + 0.12, 0.12, fondo + 0.12);
+  d("concreto", 0, tope + 0.1, 0, ancho + 0.25, 0.2, fondo + 0.25);
   entrada(d, fondo, azar);
   if (tipo !== "vidrio" && azar() < 0.65) balcones(d, ancho, fondo, pisos);
   aires(d, ancho, fondo, pisos, azar);
@@ -59,8 +60,8 @@ const TOLDOS = [0xc0392b, 0x1f6f8b, 0x2e8b57, 0xd98e04, 0x6c3483];
 
 function entrada(d, fondo, azar) {
   const z = fondo / 2;
-  d("madera", 0, 0.7, z + 0.05, 1, 1.4, 0.1);
-  d("toldo", 0, 1.62, z + 0.38, 1.8, 0.12, 0.75, TOLDOS[Math.floor(azar() * TOLDOS.length)]);
+  d("madera", 0, 0.45, z + 0.03, 0.8, 0.9, 0.06);
+  d("toldo", 0, 1.02, z + 0.25, 1.3, 0.08, 0.5, TOLDOS[Math.floor(azar() * TOLDOS.length)]);
 }
 
 function balcones(d, ancho, fondo, pisos) {
@@ -69,8 +70,8 @@ function balcones(d, ancho, fondo, pisos) {
     const y = ALTO_BAJA + p * ALTO_PISO;
     for (let c = 0; c < Math.floor(ancho); c += 2) {
       const x = -ancho / 2 + c + 0.5;
-      d("concreto", x, y + 0.06, z + 0.28, 0.95, 0.12, 0.56);
-      d("metal", x, y + 0.36, z + 0.54, 0.95, 0.48, 0.05);
+      d("concreto", x, y + 0.04, z + 0.2, 0.9, 0.08, 0.4);
+      d("metal", x, y + 0.2, z + 0.39, 0.9, 0.25, 0.04);
     }
   }
 }
@@ -80,7 +81,7 @@ function aires(d, ancho, fondo, pisos, azar) {
     if (azar() > 0.35) continue;
     const y = ALTO_BAJA + (p - 0.6) * ALTO_PISO;
     const lado = azar() < 0.5 ? -1 : 1;
-    d("aire", lado * (ancho / 2 + 0.18), y, (azar() - 0.5) * (fondo - 1), 0.35, 0.4, 0.55);
+    d("aire", lado * (ancho / 2 + 0.12), y, (azar() - 0.5) * (fondo - 1), 0.25, 0.25, 0.4);
   }
 }
 
@@ -88,15 +89,15 @@ function aires(d, ancho, fondo, pisos, azar) {
 function azotea(d, ancho, fondo, tope, azar) {
   const tx = (azar() - 0.5) * (ancho - 1.6), tz = (azar() - 0.5) * (fondo - 1.6);
   for (const [px, pz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) {
-    d("metal", tx + px, tope + 0.3, tz + pz, 0.1, 0.6, 0.1);
+    d("metal", tx + px * 0.7, tope + 0.15, tz + pz * 0.7, 0.06, 0.3, 0.06);
   }
-  d("tanque", tx, tope + 1.05, tz, 0.95, 0.9, 0.95);
-  d("concreto", -tx * 0.5, tope + 0.5, -tz * 0.5 - 0.2, 1.2, 1, 1.2);
+  d("tanque", tx, tope + 0.55, tz, 0.6, 0.5, 0.6);
+  d("concreto", -tx * 0.5, tope + 0.35, -tz * 0.5 - 0.2, 0.8, 0.7, 0.8);
   const n = 1 + Math.floor(azar() * 3);
   for (let k = 0; k < n; k++) {
-    d("aire", (azar() - 0.5) * (ancho - 1), tope + 0.25, (azar() - 0.5) * (fondo - 1), 0.7, 0.5, 0.6);
+    d("aire", (azar() - 0.5) * (ancho - 1), tope + 0.15, (azar() - 0.5) * (fondo - 1), 0.4, 0.3, 0.35);
   }
-  if (azar() < 0.5) d("metal", ancho / 2 - 0.5, tope + 0.8, -fondo / 2 + 0.5, 0.06, 1.6, 0.06);
+  if (azar() < 0.5) d("metal", ancho / 2 - 0.4, tope + 0.6, -fondo / 2 + 0.4, 0.05, 1.2, 0.05);
 }
 
 const COLORES = { concreto: 0xd6d1c4, metal: 0x34383c, madera: 0x5b3b22, toldo: 0xffffff, aire: 0xd0d4d7, tanque: 0x1f2224 };
