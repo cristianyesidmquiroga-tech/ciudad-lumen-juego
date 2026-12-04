@@ -17,7 +17,7 @@ export function textoEvento(e, foto) {
     case "subasta_ganada": return `${quien} ganó ${casilla} en la subasta por ${monto}`;
     case "subasta_desierta": return `Nadie ofreció: ${casilla} sigue en el banco`;
     case "arriendo": {
-      const dueno = foto?.jugadores?.[foto?.duenos?.[e.casilla]]?.nombre;
+      const dueno = foto?.jugadores?.[e.a ?? foto?.duenos?.[e.casilla]]?.nombre;
       return `${quien} pagó ${monto} de arriendo${dueno ? ` a ${dueno}` : ""}`;
     }
     case "carta": return `${quien} sacó ${e.mazo === "caja_vecinal" ? "Caja Vecinal" : "Sorpresa"}: ${e.texto ?? ""}`;
@@ -27,7 +27,7 @@ export function textoEvento(e, foto) {
     case "venta": return `${quien} vendió una construcción de ${casilla} y recibió ${monto}`;
     case "hipoteca": return `${quien} hipotecó ${casilla} y recibió ${monto}`;
     case "deshipoteca": return `${quien} recuperó ${casilla} pagando ${monto}`;
-    case "pago": return `${quien} pagó ${monto}`;
+    case "pago": return `${quien} pagó ${monto}${e.a >= 0 && foto?.jugadores?.[e.a] ? ` a ${foto.jugadores[e.a].nombre}` : e.a === -1 ? " al banco" : ""}`;
     case "cobro": return `${quien} cobró ${monto}`;
     case "deuda": return `${quien} quedó debiendo ${monto}`;
     case "quiebra": return `${quien} quebró y sale de la partida`;

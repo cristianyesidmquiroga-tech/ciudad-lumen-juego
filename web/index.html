@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/sala.css">
 <link rel="stylesheet" href="css/tablero.css">
 <link rel="stylesheet" href="css/juego.css">
+<link rel="icon" href="img/fichas/torre.webp" type="image/webp">
 </head>
 <body class="juego">
 <main>
@@ -31,7 +32,9 @@
       <label for="nivel">Nivel</label>
       <select id="nivel"><option value="facil">Fácil</option><option value="normal" selected>Normal</option><option value="dificil">Difícil</option></select>
     </div>
+    <div class="ventajas" id="ventajas" tabindex="-1" hidden></div>
     <button class="boton" id="jugar" type="submit">Jugar</button>
+    <button class="boton sec" id="cambiar" type="button" hidden>Cambiar lo que elegí</button>
     <p class="aviso-inicio" id="aviso-inicio" role="status"></p>
   </form>
 

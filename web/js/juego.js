@@ -20,7 +20,7 @@ const $ = (s) => document.querySelector(s);
 
 const pantalla = $(".pantalla");
 const inicio = $("#inicio");
-let primeraVez = true, red = null, esperando = 0, foto = null, vista = [], posVista = [], cola = Promise.resolve(), pendientes = 0, reloj = null, segundos = 0;
+let ultimoFin = null, primeraVez = true, red = null, esperando = 0, foto = null, vista = [], posVista = [], cola = Promise.resolve(), pendientes = 0, reloj = null, segundos = 0;
 const eleccion = { personaje: "gato", color: "#0090ff", ficha: "chiva" };
 
 // ---------- Inicio ----------
@@ -65,6 +65,7 @@ inicio.addEventListener("submit", async (e) => {
 // esperando: número del pedido propio sin respuesta. Mientras tanto los botones quedan quietos.
 function recibir(t, d, n) {
   if (n && n === esperando && (t === "error" || t === "foto")) encolar(() => { esperando = 0; });
+  if (t === "error" && d.codigo === "sala_cerrada") { avisar(d.texto ?? "La sala se cerró."); return; }
   if (t === "error") {
     if (!inicio.hidden) { $("#aviso-inicio").textContent = d.texto ?? "No se pudo crear la partida."; $("#jugar").disabled = false; red?.cerrar(); }
     else { avisar(d.texto ?? "No se pudo hacer eso."); activarBotones(true); }
@@ -75,12 +76,20 @@ function recibir(t, d, n) {
 
 // En Difícil se ve antes de empezar qué ventajas tienen las máquinas.
 function mostrarVentajas(ventajas) {
-  $("#aviso-inicio").innerHTML = `<b>Así juegan las máquinas en Difícil:</b><ul>${ventajas.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>`;
+  const caja = $("#ventajas");
+  caja.innerHTML = `<b>Así juegan las máquinas en Difícil:</b><ul>${ventajas.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>`;
+  caja.hidden = false;
+  $("#aviso-inicio").textContent = "";
+  inicio.querySelectorAll("input, select, .personajes button, .colores button, .fichas button").forEach((x) => { x.disabled = true; });
   const b = $("#jugar");
   b.textContent = "Empezar partida";
   b.disabled = false;
   b.onclick = (e) => { e.preventDefault(); b.disabled = true; red.enviar("empezar"); };
+  $("#cambiar").hidden = false;
+  caja.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" });
+  caja.focus({ preventScroll: true });
 }
+$("#cambiar").addEventListener("click", () => location.reload());
 
 function encolar(tarea) {
   pendientes++;
@@ -110,7 +119,7 @@ function primeraFoto(f) {
   ponerDefs();
   if (!visor.isConnected) document.body.append(visor);
   vista = vistaDe(f);
-  pantalla.prepend(armarTablero((d, i, c) => verCasilla(d, duenoDe(i), c), (tipo, m) => verCasilla({ tipo, n: 0 }, "", m)));
+  pantalla.append(armarTablero((d, i, c) => verCasilla(d, duenoDe(i), c), (tipo, m) => verCasilla({ tipo, n: 0 }, "", m)));
   posVista = f.jugadores.map((j) => j.posicion);
   ponerFichas(pantalla, vista, posVista);
   reloj = arrancarReloj(Date.now());
@@ -144,7 +153,7 @@ async function aplicarFoto(f, llego = Date.now()) {
 function pintarJugadores(f) {
   const lista = $(".jugadores");
   lista.innerHTML = f.jugadores.map((j, n) => {
-    const v = vista[n], marcas = [n === f.yo ? "Tú" : j.maquina ? "Máquina" : "", j.en_comisaria ? "En la Comisaría" : "", j.quebrado ? "Quebró" : ""].filter(Boolean);
+    const v = vista[n], marcas = [n === f.yo ? "Tú" : j.maquina && !/máquina/i.test(j.nombre) ? "Máquina" : "", j.en_comisaria ? "En la Comisaría" : "", j.quebrado ? "Quebró" : ""].filter(Boolean);
     return `<li class="jugador${n === f.turno && f.fase !== "terminada" ? " turno" : ""}${j.quebrado ? " fuera" : ""}"><img src="img/${v.personaje}.webp" alt="" width="64" height="64" style="--aro:${v.aro}"><div><b><i>${esc(j.nombre)}</i>${marcas.length ? `<em>${marcas.join(" · ")}</em>` : ""}</b><span>${dinero(j.efectivo)}</span></div></li>`;
   }).join("");
 }
@@ -264,6 +273,7 @@ async function animar(eventos) {
         break;
       }
       case "quiebra": SONIDOS.carcel(); break;
+      case "fin": ultimoFin = e; break;
       default: break;
     }
     if (!prisa) await espera(120);
@@ -290,7 +300,8 @@ function avisar(texto) {
 function terminar(f) {
   clearInterval(reloj);
   const g = f.jugadores[f.ganador];
-  $("#final-texto").textContent = g ? (f.ganador === f.yo ? "¡Ganaste la partida!" : `¡${g.nombre} ganó la partida!`) : "La partida terminó.";
+  const porPatrimonio = ultimoFin?.motivo === "patrimonio" ? " por tener más patrimonio" : "";
+  $("#final-texto").textContent = g ? (f.ganador === f.yo ? `¡Ganaste la partida${porPatrimonio}!` : `¡${g.nombre} ganó la partida${porPatrimonio}!`) : "La partida terminó.";
   $("#final").showModal();
 }
 $("#otra").addEventListener("click", () => location.reload());
