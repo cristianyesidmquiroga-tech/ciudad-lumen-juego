@@ -1,0 +1,78 @@
+import { direccionServidor, conectar } from "../js/conexion.js";
+import { CASILLAS } from "./ciudad.js";
+
+// La partida con el servidor. Mientras el jugador maneja, los eventos y la foto de su jugada esperan:
+// así el cuadro de compra o la carta salen al llegar a la casilla, no antes.
+const VERSION = 2;
+const SALTO = 24;
+
+export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEventos, alConducir, alError, alCerrar }) {
+  let foto = null, empezo = false, conduciendo = false;
+  let guardados = { eventos: [], foto: null };
+
+  const red = conectar(await direccionServidor(), {
+    alAbrir() {
+      red.enviar("hola", { version: VERSION });
+      red.enviar("crear_sala", { nombre });
+    },
+    alMensaje(t, d) {
+      if (t === "bienvenida") {
+        red.enviar("elegir", { color });
+        for (let k = 0; k < rivales; k++) red.enviar("agregar_maquina", { nivel: "normal" });
+        red.enviar("empezar");
+      } else if (t === "foto") {
+        empezo = true;
+        recibirFoto(d);
+      } else if (t === "eventos") {
+        recibirEventos(d.eventos ?? []);
+      } else if (t === "error") {
+        alError(d.texto ?? "No se pudo hacer eso.", empezo);
+        if (!empezo) red.cerrar();
+      }
+    },
+    alCerrar,
+  });
+
+  function recibirFoto(f) {
+    if (conduciendo) {
+      guardados.foto = f;
+      return;
+    }
+    foto = f;
+    alFoto(f);
+  }
+
+  // recibirEventos busca el último movimiento propio: si es hacia adelante, el jugador lo maneja.
+  function recibirEventos(lista) {
+    if (conduciendo) {
+      guardados.eventos.push(...lista);
+      return;
+    }
+    const yo = foto?.yo;
+    const mov = lista.filter((e) => e.jugador === yo && e.tipo === "movimiento").at(-1);
+    const preso = lista.some((e) => e.jugador === yo && e.tipo === "comisaria");
+    const desde = foto?.jugadores[yo]?.posicion;
+    const adelante = mov ? (mov.casilla - desde + CASILLAS) % CASILLAS : 0;
+    if (!mov || preso || adelante === 0 || adelante > SALTO) {
+      alEventos(lista);
+      return;
+    }
+    conduciendo = true;
+    alEventos(lista.filter((e) => e.tipo === "dados"));
+    guardados = { eventos: lista.filter((e) => e.tipo !== "dados"), foto: null };
+    alConducir(desde, mov.casilla);
+  }
+
+  return {
+    tirar: () => red.enviar("accion", { accion: "tirar" }),
+    accion: (accion, datos) => red.enviar("accion", { accion, ...datos }),
+    // llegue suelta lo que esperaba: primero los eventos y luego la foto.
+    llegue() {
+      conduciendo = false;
+      alEventos(guardados.eventos);
+      const f = guardados.foto;
+      guardados = { eventos: [], foto: null };
+      if (f) recibirFoto(f);
+    },
+  };
+}

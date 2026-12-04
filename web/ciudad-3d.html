@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ciudad Lumen · 3D</title>
+<meta name="description" content="Ciudad Lumen en 3D: tira los dados y maneja un carro de fórmula o una moto de carreras hasta tu casilla.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Courier+Prime:wght@700&display=swap">
+<link rel="stylesheet" href="3d/interfaz.css">
+<link rel="stylesheet" href="3d/estilo.css">
+<link rel="icon" href="img/fichas/torre.webp" type="image/webp">
+<script type="module" src="3d/principal.js"></script>
+</head>
+<body>
+<canvas id="escena" role="img" aria-label="Ciudad Lumen en 3D: manejas por la calle que rodea las casillas del tablero"></canvas>
+<div class="capa"></div>
+<span class="velocidad" id="velocidad" hidden>0 km/h</span>
+
+<form class="panel" id="elegir" aria-labelledby="t-elegir" novalidate>
+  <h1 id="t-elegir">Ciudad Lumen 3D</h1>
+  <p>Tira los dados y maneja hasta tu casilla. Si en 20 segundos no llegas, tu ficha sigue sola.</p>
+  <label for="nombre">Tu nombre</label>
+  <input id="nombre" name="nombre" maxlength="16" autocomplete="off" spellcheck="false" required>
+  <fieldset class="fichas">
+    <legend>Tu ficha</legend>
+    <label><input type="radio" name="ficha" value="hipercarro" checked> Hipercarro de pista</label>
+    <label><input type="radio" name="ficha" value="deportivo"> Carro deportivo</label>
+    <label><input type="radio" name="ficha" value="moto"> Moto deportiva</label>
+    <label><input type="radio" name="ficha" value="carro"> Carro de fórmula</label>
+  </fieldset>
+  <label for="rivales">Máquinas rivales</label>
+  <select id="rivales" name="rivales">
+    <option value="1">1</option>
+    <option value="2" selected>2</option>
+    <option value="3">3</option>
+  </select>
+  <p class="error" id="error-inicio" role="alert"></p>
+  <button type="submit" disabled>Cargando vehículos…</button>
+  <p class="ayuda">Teclado: W o flecha arriba acelera, S frena, A y D giran. En el celular, los botones de los lados.</p>
+  <p class="ayuda">Vehículos: Hypercar, GT Race Supercar, Formula Racer y Sport Motorcycle, de <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener noreferrer">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, con colores cambiados.</p>
+</form>
+
+<div class="mandos" id="mandos" hidden>
+  <div class="grupo">
+    <button type="button" data-control="izquierda" aria-label="Girar a la izquierda">◀</button>
+    <button type="button" data-control="derecha" aria-label="Girar a la derecha">▶</button>
+  </div>
+  <div class="grupo">
+    <button type="button" data-control="acelerar" aria-label="Acelerar">▲</button>
+    <button type="button" data-control="frenar" aria-label="Frenar">▼</button>
+  </div>
+</div>
+</body>
+</html>

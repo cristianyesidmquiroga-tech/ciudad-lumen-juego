@@ -1,0 +1,66 @@
+/* Interfaz encima de la ciudad en bloques. Deja libre la zona de abajo a la derecha para los controles de manejo. */
+.interfaz3d { --azul: #1c2b4b; --oro: #c9973a; --oro-luz: #f2cf86; --cian: #3fa9ff; --panel: rgb(28 43 75 / .82);
+  --f-ui: "Exo 2", "Arial Narrow", sans-serif; --f-texto: "Inter", system-ui, sans-serif; font-family: var(--f-texto); }
+.interfaz3d button { font: inherit; cursor: pointer; }
+.interfaz3d button:focus-visible { outline: 3px solid var(--cian); outline-offset: 2px; }
+.i3-oculto { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.i3-tope { position: absolute; inset: 0 0 auto; display: flex; justify-content: center; gap: .4rem; padding: .5rem; pointer-events: none; z-index: 2; }
+.i3-jugadores { display: contents; list-style: none; }
+.i3-jugadores li { flex: 1 1 0; max-inline-size: 15rem; pointer-events: auto; }
+.i3-jugadores li:nth-child(n + 3) { order: 3; }
+.i3-jugadores li.fuera { opacity: .45; }
+.i3-jugadores button { inline-size: 100%; display: grid; grid-template-columns: 2.4rem 1fr; align-items: center; column-gap: .5rem; padding: .3rem .6rem .3rem .3rem; border: 2px solid rgb(255 255 255 / .25); border-radius: 10px; background: var(--panel); color: #fff; text-align: start; }
+.i3-jugadores li.turno button { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 40%, transparent); }
+.i3-jugadores img { grid-row: span 2; inline-size: 2.4rem; block-size: 2.4rem; border-radius: 50%; object-fit: cover; object-position: 50% 18%; box-shadow: 0 0 0 2.5px var(--c); }
+.i3-jugadores b { font: 700 .88rem/1.1 var(--f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.i3-jugadores span { font: 700 1rem/1.1 var(--f-ui); color: var(--oro-luz); font-variant-numeric: tabular-nums; }
+.i3-detalle { padding: .8rem 1rem; border: 1px solid #ffffff40; border-radius: 12px; background: rgb(28 43 75 / .94); color: #fff; font-size: .85rem; }
+.i3-detalle dl { display: grid; grid-template-columns: 1fr auto; gap: .3rem 1rem; margin: 0; }
+.i3-detalle dt { color: #c6cfe4; }
+.i3-detalle dd { margin: 0; font-weight: 700; text-align: end; }
+.i3-reloj { order: 2; display: grid; place-items: center; padding: .3rem 1rem; border-radius: 10px; background: var(--panel); color: #fff; border: 2px solid rgb(255 255 255 / .25); font: 700 1.15rem/1 var(--f-ui); letter-spacing: .08em; font-variant-numeric: tabular-nums; pointer-events: auto; }
+
+.i3-registro { position: absolute; inset-inline-start: .8rem; inset-block-end: .8rem; z-index: 2; inline-size: min(22rem, 34vw); margin: 0; padding: .6rem .8rem; list-style: none; display: grid; gap: .3rem; border-radius: 12px; background: rgb(28 43 75 / .78); color: #fff; font-size: .82rem; line-height: 1.3; }
+.i3-registro:empty { display: none; }
+.i3-registro li:last-child { font-weight: 700; }
+.i3-registro .menos { color: #ffb4a8; }
+.i3-registro .mas { color: #9be3b4; }
+
+.i3-dial { position: absolute; inset-inline-start: 50%; inset-block-end: -4.4rem; translate: -50% 0; z-index: 2; inline-size: 15rem; aspect-ratio: 1; border-radius: 50%; display: grid; justify-items: center; align-content: start; gap: .35rem; padding-block-start: 1rem;
+  background: radial-gradient(circle at 50% 30%, #2a4170, var(--azul) 70%); border: 3px solid var(--oro-luz); box-shadow: 0 0 0 5px rgb(242 207 134 / .35), 0 -10px 30px #0006; }
+.i3-total { font: 800 2rem/1 var(--f-ui); color: var(--oro-luz); font-variant-numeric: tabular-nums; }
+.i3-total.menos { color: #ffb4a8; font-size: 1.4rem; }
+.i3-total.mas { color: #9be3b4; font-size: 1.4rem; }
+.i3-tirar { padding: .65rem 2rem; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f6d58f, var(--oro)); color: #1b1407; font: 800 1rem/1 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; transition: scale .15s ease, opacity .2s ease; }
+.i3-tirar:hover:not(:disabled) { scale: 1.05; }
+.i3-tirar:disabled { opacity: .5; cursor: default; }
+.i3-contador { padding: .2rem .7rem; border-radius: 999px; background: var(--panel); color: #fff; font: 800 1rem/1 var(--f-ui); font-variant-numeric: tabular-nums; }
+.i3-contador.poco { background: #b8322a; }
+
+.i3-acciones { position: absolute; inset-inline-start: 50%; inset-block-end: 11.6rem; translate: -50% 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; max-inline-size: min(40rem, 92vw); }
+.i3-acciones button { padding: .45rem .8rem; border: 1px solid #ffffff55; border-radius: 999px; background: var(--panel); color: #fff; font: 600 .8rem/1.2 var(--f-texto); }
+.i3-acciones button:hover { background: #2a4170; }
+
+.i3-dialogo { padding: 1.2rem 1.4rem; border: 0; border-radius: 18px; background: rgb(255 255 255 / .94); text-align: center; color: #121a2b; }
+.i3-dialogo::backdrop { background: rgb(11 20 40 / .35); }
+.i3-dialogo h2 { margin: .6rem 0 1rem; font: 700 1.2rem/1.25 var(--f-ui); color: var(--azul); }
+.i3-impreso { inline-size: min(220px, 60vw); margin-inline: auto; }
+.i3-impreso svg { display: block; inline-size: 100%; block-size: auto; }
+.i3-botones { display: flex; gap: .6rem; justify-content: center; }
+.i3-pri, .i3-sec { padding: .7rem 1.2rem; border-radius: 999px; font: 800 .9rem/1 var(--f-ui); letter-spacing: .06em; }
+.i3-pri { border: 0; background: linear-gradient(180deg, #2a4170, var(--azul)); color: #fff; }
+.i3-sec { border: 1.5px solid #d6deeb; background: #fff; color: var(--azul); }
+.i3-carta .i3-pri { margin-block-start: 1rem; min-inline-size: 7rem; }
+
+@media (width < 700px), (orientation: portrait) {
+  .i3-tope { flex-wrap: wrap; gap: .3rem; padding: .35rem; }
+  .i3-jugadores li { flex: 1 1 40%; max-inline-size: none; }
+  .i3-jugadores li:nth-child(n + 3) { order: 1; }
+  .i3-reloj { order: 0; flex-basis: 100%; padding: .15rem; font-size: .95rem; }
+  .i3-registro { inset-inline: .5rem; inline-size: auto; inset-block-end: auto; inset-block-start: 9.2rem; }
+  .i3-registro li:not(:last-child) { display: none; }
+  .i3-dial { inline-size: 11.5rem; inset-block-end: -3.4rem; padding-block-start: .8rem; }
+  .i3-acciones { inset-block-end: 8.8rem; }
+}
+@media (prefers-reduced-motion: reduce) { .i3-tirar { transition: none; } }

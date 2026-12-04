@@ -1,0 +1,140 @@
+/* Lienzo, panel de inicio, velocímetro y mandos táctiles; lo demás está en interfaz.css. */
+:root {
+  --tinta: #f4f1e8;
+  --vidrio: rgb(16 24 34 / 0.78);
+  --borde: rgb(255 255 255 / 0.18);
+  --oro: #ffd23f;
+  --toque: 64px;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #a9d3ee;
+}
+
+#escena {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.capa { position: fixed; inset: 0; pointer-events: none; }
+.capa > * { pointer-events: auto; }
+.capa > .i3-tope { pointer-events: none; }
+
+.panel {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  display: grid;
+  gap: 8px;
+  width: min(92vw, 420px);
+  padding: 24px;
+  border: 1px solid var(--borde);
+  border-radius: 20px;
+  background: var(--vidrio);
+  backdrop-filter: blur(10px);
+  color: var(--tinta);
+}
+
+.panel[hidden] { display: none; }
+.panel h1 { margin: 0; font: 800 1.6rem/1.2 "Exo 2", system-ui, sans-serif; text-align: center; }
+.panel p { margin: 0 0 8px; text-wrap: pretty; }
+.panel label { font-weight: 600; }
+
+.panel input[type="text"], .panel input:not([type]), .panel select {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.94);
+  color: #121a2b;
+  font: inherit;
+}
+
+.fichas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0; padding: 0; border: 0; }
+.fichas legend { margin-bottom: 6px; font-weight: 600; }
+.fichas label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 12px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.fichas label:has(:checked) { border-color: var(--oro); background: rgb(255 210 63 / 0.18); }
+
+.panel button[type="submit"] {
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--oro);
+  color: #1b1b1b;
+  font: 800 1.1rem/1 "Exo 2", system-ui, sans-serif;
+  cursor: pointer;
+}
+.panel button:disabled { opacity: 0.5; cursor: progress; }
+.panel :focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+.error { color: #ffb4a8; font-weight: 600; }
+.error:empty { display: none; }
+.ayuda { font-size: 0.85rem; opacity: 0.8; }
+.ayuda a { color: var(--oro); }
+
+.velocidad {
+  position: fixed;
+  inset-block-end: calc(max(14px, env(safe-area-inset-bottom)) + 148px);
+  inset-inline-end: max(10px, env(safe-area-inset-right));
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--vidrio);
+  color: var(--tinta);
+  font: 700 1rem/1.2 "Exo 2", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.velocidad[hidden] { display: none; }
+
+/* Mandos táctiles en columnas a los lados, para no tapar el dial del centro. */
+.mandos {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 max(10px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.mandos[hidden] { display: none; }
+.mandos .grupo { display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+.mandos button {
+  width: var(--toque);
+  height: var(--toque);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--vidrio);
+  color: var(--tinta);
+  font-size: 1.4rem;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: transform 120ms ease-out, background 120ms ease-out;
+}
+.mandos button.apretado { transform: scale(0.94); background: rgb(255 210 63 / 0.35); }
+.mandos button:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+
+@media (pointer: fine) {
+  .mandos { display: none; }
+  .velocidad { inset-block-end: 1rem; inset-inline-end: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mandos button { transition: none; }
+}
