@@ -41,7 +41,7 @@ escena.add(sol, sol.target);
 
 const { lotes } = crearCiudad(escena, semilla(2026), crearCasilla);
 const recorrido = crearRecorrido(escena);
-const controles = crearControles($("#mandos"));
+const controles = crearControles($("#mandos"), lienzo);
 const otros = crearOtros(escena);
 const camara = new THREE.PerspectiveCamera(72, 1, 0.03, 400);
 camara.position.set(58, 32, 58);
@@ -65,6 +65,7 @@ function subirAlVehiculo(casilla) {
   v.colocar(punto, dir);
   v.cabina.add(camara);
   camara.position.copy(v.ojo);
+  camara.rotation.order = "YXZ";
   camara.rotation.set(v.mirada, 0, 0);
   escena.add(v.grupo);
   vestirCabina(v);
@@ -117,6 +118,7 @@ function cuadro(tiempo) {
   if (v) {
     const entrada = !recorrido.activo ? { detener: 1 } : recorrido.piloto ? recorrido.pilotar(v) : controles.leer();
     v.actualizar(dt, entrada, enCalle);
+    camara.rotation.y += (controles.mirar() - camara.rotation.y) * Math.min(1, 10 * dt);
     if (recorrido.actualizar(dt, v).llego) llegar();
     const kmh = Math.abs(v.velocidad) * METROS * 3.6;
     $("#velocidad").textContent = `${Math.round(kmh)} km/h`;
