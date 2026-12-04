@@ -29,6 +29,7 @@ Cliente Godot de Ciudad Lumen. Las reglas viven en el servidor Go (`ciudad-lumen
 - Todo dato del servidor se valida (índices de jugador y casilla, tipos); lo inválido se ignora sin romper.
 - Toda vista nueva (3D) hereda de `VistaPartida` y escucha las mismas señales. Cambiar de vista es cambiar `escena_vista` en `escenas/principal.tscn`.
 - El tamaño del tablero sale de la foto (`casillas.size()`), nunca de un número fijo. Una foto con un tablero que no forma anillo cuadrado (menos de 8 casillas o no múltiplo de 4) se rechaza entera.
+- La cámara 2D sigue la ficha que se mueve y vuelve a mostrar todo el tablero; el cálculo vive en `EncuadreCamara`. Con `accesibilidad/movimiento_reducido=true` en `project.godot` no hay zoom ni barridos.
 - Los barrios se numeran desde 1 en el mismo orden del servidor; sus colores viven en `datos/paleta_tablero.tres` (8, uno por barrio del tablero de ejemplo).
 
 ## Versiones

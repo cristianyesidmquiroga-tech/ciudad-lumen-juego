@@ -14,6 +14,9 @@ paleta = ExtResource("3_paleta")
 
 [node name="Fichas" type="Node2D" parent="Tablero"]
 
+[node name="Camara" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+
 [node name="Interfaz" type="CanvasLayer" parent="."]
 
 [node name="Aviso" type="Label" parent="Interfaz"]
