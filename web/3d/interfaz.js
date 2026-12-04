@@ -51,8 +51,8 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
       const calles = Object.values(f.duenos ?? {}).filter((d) => d === n).length;
       const personaje = PERSONAJES.includes(j.personaje) ? j.personaje : PERSONAJES[n % 6];
       return `<li class="${n === f.turno && f.fase !== "terminada" ? "turno" : ""}${j.quebrado ? " fuera" : ""}" style="--c:${/^#[0-9a-f]{6}$/i.test(j.color) ? j.color : "#888"}">
-        <button type="button" popovertarget="i3-det-${n}" aria-label="${esc(j.nombre)}, ${dinero(j.efectivo)}. Ver detalle"><img src="img/${personaje}.webp" alt="" width="64" height="64"><b>${esc(j.nombre)}${n === f.yo ? " (tú)" : ""}</b><span>${dinero(j.efectivo)}</span></button>
-        <div class="i3-detalle" id="i3-det-${n}" popover><dl><dt>Calles y estaciones</dt><dd>${calles}</dd><dt>Capital</dt><dd>${dinero(j.patrimonio ?? j.efectivo)}</dd>${j.en_comisaria ? "<dt>Está en</dt><dd>la Comisaría</dd>" : ""}</dl></div></li>`;
+        <button type="button" popovertarget="i3-det-${n}" aria-label="${esc(j.nombre)}, ${dinero(Number(j.efectivo) || 0)}. Ver detalle"><img src="img/${personaje}.webp" alt="" width="64" height="64"><b>${esc(j.nombre)}${n === f.yo ? " (tú)" : ""}</b><span>${dinero(Number(j.efectivo) || 0)}</span></button>
+        <div class="i3-detalle" id="i3-det-${n}" popover><dl><dt>Calles y estaciones</dt><dd>${calles}</dd><dt>Capital</dt><dd>${dinero(Number(j.patrimonio ?? j.efectivo) || 0)}</dd>${j.en_comisaria ? "<dt>Está en</dt><dd>la Comisaría</dd>" : ""}</dl></div></li>`;
     }).join("");
   }
 
@@ -64,7 +64,7 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
     b.textContent = principal?.[1] ?? (f.turno === f.yo ? "Espera" : "Turno de otro");
     b.disabled = !principal;
     const compra = tiene("comprar");
-    if (compra && !$(".i3-compra").open) {
+    if (compra && DATOS[compra.casilla] && !$(".i3-compra").open) {
       const d = DATOS[compra.casilla];
       $(".i3-compra .i3-impreso").innerHTML = d.tipo === "calle" ? escritura(d.k) : metro(d.nombre);
       $("#i3-compra-t").textContent = `¿Comprar ${nombreDe(d)}?`;
@@ -74,10 +74,10 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
     const otras = [];
     for (const a of posibles) {
       if (["tirar", "comprar", "no_comprar", "terminar_turno"].includes(a.accion) || (a.accion === "terminar_turno" && principal?.[0] === "terminar_turno")) continue;
-      if (a.accion === "pujar") for (const m of a.montos ?? []) otras.push(`<button type="button" data-accion="pujar" data-monto="${m}">Ofrecer ${dinero(m)}</button>`);
-      else if (POR_CASILLA[a.accion]) for (const [c, m] of Object.entries(a.casillas ?? {})) otras.push(`<button type="button" data-accion="${a.accion}" data-casilla="${c}">${POR_CASILLA[a.accion][0]} ${esc(nombreDe(DATOS[c]))} · ${POR_CASILLA[a.accion][1]} ${dinero(m)}</button>`);
-      else if (a.accion === "pagar_fianza") otras.push(`<button type="button" data-accion="pagar_fianza">Pagar fianza (${dinero(a.monto)})</button>`);
-      else if (a.accion === "pagar_deuda") otras.push(`<button type="button" data-accion="pagar_deuda">Pagar deuda (${dinero(a.monto)})</button>`);
+      if (a.accion === "pujar") for (const m of (a.montos ?? []).map(Number).filter(Number.isFinite)) otras.push(`<button type="button" data-accion="pujar" data-monto="${m}">Ofrecer ${dinero(m)}</button>`);
+      else if (POR_CASILLA[a.accion]) for (const [c, m] of Object.entries(a.casillas ?? {}).filter(([c, m]) => DATOS[c] && Number.isFinite(m))) otras.push(`<button type="button" data-accion="${a.accion}" data-casilla="${c}">${POR_CASILLA[a.accion][0]} ${esc(nombreDe(DATOS[c]))} · ${POR_CASILLA[a.accion][1]} ${dinero(m)}</button>`);
+      else if (a.accion === "pagar_fianza") otras.push(`<button type="button" data-accion="pagar_fianza">Pagar fianza (${dinero(Number(a.monto) || 0)})</button>`);
+      else if (a.accion === "pagar_deuda") otras.push(`<button type="button" data-accion="pagar_deuda">Pagar deuda (${dinero(Number(a.monto) || 0)})</button>`);
       else if (ETIQUETA[a.accion]) otras.push(`<button type="button" data-accion="${a.accion}">${ETIQUETA[a.accion]}</button>`);
     }
     $(".i3-acciones").innerHTML = otras.join("");
