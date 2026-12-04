@@ -22,6 +22,7 @@ config/icon="res://recursos/icono.svg"
 
 [autoload]
 
+Red="*res://scripts/autoload/red.gd"
 Partida="*res://scripts/autoload/partida.gd"
 
 [display]

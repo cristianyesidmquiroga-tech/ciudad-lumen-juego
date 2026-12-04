@@ -27,6 +27,7 @@ Cliente Godot de Ciudad Lumen. Las reglas viven en el servidor Go (`ciudad-lumen
 - `EstadoPartida` es el único que guarda datos; las vistas escuchan sus señales y nunca lo modifican.
 - El dinero solo cambia con `cargar_foto`; los eventos mueven fichas, turno, dueños y comisaría.
 - Todo dato del servidor se valida (índices de jugador y casilla, tipos); lo inválido se ignora sin romper.
+- Todo mensaje con el servidor va en el sobre `{t, n, d}` de `Protocolo`. En web no hay cabeceras: el token va en `hola`, y si pasan 45 s sin `latido` la conexión se da por caída.
 - Toda vista nueva (3D) hereda de `VistaPartida` y escucha las mismas señales. Cambiar de vista es cambiar `escena_vista` en `escenas/principal.tscn`.
 - El tamaño del tablero sale de la foto (`casillas.size()`), nunca de un número fijo. Una foto con un tablero que no forma anillo cuadrado (menos de 8 casillas o no múltiplo de 4) se rechaza entera.
 - La cámara 2D sigue la ficha que se mueve y vuelve a mostrar todo el tablero; el cálculo vive en `EncuadreCamara`. Con `accesibilidad/movimiento_reducido=true` en `project.godot` no hay zoom ni barridos.
@@ -40,7 +41,7 @@ Cliente Godot de Ciudad Lumen. Las reglas viven en el servidor Go (`ciudad-lumen
 ## Estructura
 
 - `escenas/`: `principal.tscn` y `vistas/` (una escena por vista).
-- `scripts/`: `autoload/` (estado de la sesión, luego la red), `estado/` (espejo del servidor), `vistas/` (contrato común, vista 2D, geometría), `datos/` (clases de recursos).
+- `scripts/`: `autoload/` (`Red` con el WebSocket y `Partida` con la sesión), `red/` (sobre del protocolo), `estado/` (espejo del servidor), `vistas/` (contrato común, vista 2D, geometría), `datos/` (clases de recursos).
 - `datos/`: recursos `.tres` visuales (paleta del tablero).
 - `recursos/`: tema de interfaz e ícono.
 - `pruebas/`: suites gdUnit4 en espejo de `scripts/` y `fixtures/` con fotos de ejemplo.
