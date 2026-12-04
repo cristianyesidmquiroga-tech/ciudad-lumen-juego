@@ -1,0 +1,45 @@
+# Reglas del repositorio
+
+Cliente Godot de Ciudad Lumen. Las reglas viven en el servidor Go (`ciudad-lumen-servidor`); aquí solo hay un espejo del estado y las vistas que lo muestran.
+
+## Comandos
+
+- Instalar gdUnit4 para probar en local (no se sube; el CI lo instala solo):
+  `git clone -c core.longpaths=true --depth 1 --branch v6.2.3 https://github.com/godot-gdunit-labs/gdUnit4 <carpeta temporal>` y copiar su `addons/gdUnit4` (sin `test/`) a `addons/`.
+- Importar una vez: `godot --headless --path . --import`
+- Probar todo: `GODOT_BIN=<ruta de godot> bash addons/gdUnit4/runtest.sh --headless --ignoreHeadlessMode -a res://pruebas`
+- Entregar: `node "D:/NITRO 5/Skills/git/entregar.js" "tipo: descripcion" --probar "<comando de pruebas>"`
+
+## Reglas
+
+- Leer `docs/learnings.md` antes de empezar y anotar ahí cada error que se repita.
+- Una funcionalidad por rama y por PR; commits `tipo: descripción` en español.
+- Nada de force, reset --hard, amend ni rebase sobre lo publicado; se corrige con `git revert`.
+- Sin atribución a herramientas de IA en commits, PRs ni archivos.
+- Archivos de código de máximo 700 líneas.
+- Una tarea solo se cierra con las pruebas en verde y su salida pegada en el PR.
+- Todo cambio visual se abre en Godot y se revisa con captura antes de subir.
+- Antes de fusionar: CodeQL (`actions`) en verde y la skill `security-audit` sin hallazgos críticos ni altos. CodeQL no lee GDScript.
+
+## Cliente sin reglas
+
+- Ninguna regla, precio ni nombre de casilla en GDScript: llegan en la foto del servidor. Dos fuentes de verdad es un defecto.
+- `EstadoPartida` es el único que guarda datos; las vistas escuchan sus señales y nunca lo modifican.
+- El dinero solo cambia con `cargar_foto`; los eventos mueven fichas, turno, dueños y comisaría.
+- Todo dato del servidor se valida (índices de jugador y casilla, tipos); lo inválido se ignora sin romper.
+- Toda vista nueva (3D) hereda de `VistaPartida` y escucha las mismas señales. Cambiar de vista es cambiar `escena_vista` en `escenas/principal.tscn`.
+- Los barrios van del 1 al 8 en el mismo orden del servidor; sus colores viven en `datos/paleta_tablero.tres`.
+
+## Versiones
+
+- Godot 4.7.2 estable, GDScript, renderizador Compatibility, export web sin hilos (`export_presets.cfg`).
+- gdUnit4 v6.2.3 y gdUnit4-action v1.4.3. Pasar a Godot 4.8 cuando salga 4.8.1.
+
+## Estructura
+
+- `escenas/`: `principal.tscn` y `vistas/` (una escena por vista).
+- `scripts/`: `autoload/` (estado de la sesión, luego la red), `estado/` (espejo del servidor), `vistas/` (contrato común, vista 2D, geometría), `datos/` (clases de recursos).
+- `datos/`: recursos `.tres` visuales (paleta del tablero).
+- `recursos/`: tema de interfaz e ícono.
+- `pruebas/`: suites gdUnit4 en espejo de `scripts/` y `fixtures/` con fotos de ejemplo.
+- `docs/`: `learnings.md`.

@@ -1,0 +1,10 @@
+.godot/
+build/
+reports/
+addons/gdUnit4/
+.gdunit4_action/
+.env
+.env.*
+!.env.example
+CLAUDE.md
+.claude/
