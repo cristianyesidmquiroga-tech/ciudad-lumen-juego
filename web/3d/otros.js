@@ -33,7 +33,7 @@ export function crearOtros(escena) {
         const v = crearVehiculo(RIVALES[j % RIVALES.length], jug.color);
         v.colocar(sobreCalle(jug.posicion, j), puntoCasilla(jug.posicion).dir);
         escena.add(v.grupo);
-        autos.set(j, { v, casilla: jug.posicion, cola: [] });
+        autos.set(j, { v, casilla: jug.posicion, cola: [], color: jug.color });
         return;
       }
       const a = autos.get(j);
@@ -67,5 +67,8 @@ export function crearOtros(escena) {
     }
   }
 
-  return { actualizar, mover };
+  // posiciones da dónde va cada rival, para el mapa.
+  const posiciones = () => [...autos.values()].map(({ v, color }) => ({ x: v.grupo.position.x, z: v.grupo.position.z, color }));
+
+  return { actualizar, mover, posiciones };
 }

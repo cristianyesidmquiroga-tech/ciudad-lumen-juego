@@ -98,8 +98,9 @@ function plano(geo, espejo) {
   return copia;
 }
 
-// vestirCabina: los espejos del modelo muestran lo de atrás y la pantalla del volante o del tablero marca la velocidad.
-export function vestirCabina(grupo, { espejo, tablero }) {
+// vestirCabina: los espejos del modelo muestran lo de atrás, la pantalla del volante o del tablero marca la velocidad
+// y las pantallas de los carros llevan el tablero y el mapa de la ciudad.
+export function vestirCabina(grupo, { espejo, tablero, pantallas }) {
   grupo.traverse((o) => {
     if (!o.isMesh) return;
     const nombre = o.material.name;
@@ -109,6 +110,8 @@ export function vestirCabina(grupo, { espejo, tablero }) {
     } else if (nombre === "Dials" || (nombre === "Screen" && o.parent.name === "Steering_Wheel")) {
       o.geometry = plano(o.geometry, false);
       o.material = tablero;
+    } else if (nombre === "Screens" && o.material.map) {
+      o.material = pantallas(o.material, o.geometry);
     }
   });
 }
