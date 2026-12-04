@@ -134,5 +134,7 @@
   .pantalla:has(.guia) .mazo { inline-size: 11%; inset-block-start: 67.5%; }
 }
 .mesa-tab { position: absolute; inset: 62% 50% 6% 4%; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 8%; perspective: 900px; pointer-events: none; }
-.mesa-tab .dado { --l: var(--lado, 40px); }
+/* Los dados miden una fracción del tablero: crecen y se achican con la pantalla. */
+.tablero { container-type: inline-size; }
+.mesa-tab .dado { --l: 7.5cqi; }
 .mesa-tab .sombra-dado { inset-block-end: -30%; block-size: 26%; }
