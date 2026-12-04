@@ -8,6 +8,7 @@ Godot client for **Ciudad Lumen**, an original property-trading board game set i
 - The board size comes from the server snapshot, not from the code.
 - `EstadoPartida` mirrors the server and emits business signals (dice rolled, token moved, property bought, turn changed). Views only listen, so the 2D board can later be replaced by a 3D city without touching state or network code.
 - Tests use gdUnit4 v6.2.3 and run on every pull request with gdUnit4-action v1.4.3.
+- Rules, story, research, test plan and design screenshots: `docs/README.md`.
 
 </details>
 
@@ -24,6 +25,12 @@ Cliente Godot de **Ciudad Lumen**, un juego de tablero propio de comprar calles 
 | `datos/paleta_tablero.tres` | Colores de los 8 barrios y de las fichas |
 
 Hasta que llegue la conexión con el servidor, el tablero muestra "Esperando al servidor".
+
+## Documentación
+
+Reglas, historia, investigaciones, plan de prueba, revisión y capturas del diseño aprobado, con la forma en que se construye y se trabaja el juego: [`docs/README.md`](docs/README.md).
+
+![Tablero de día](docs/capturas/4-tablero-dia.jpg)
 
 ## Versiones
 

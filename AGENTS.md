@@ -54,4 +54,4 @@ Cliente Godot de Ciudad Lumen. Las reglas viven en el servidor Go (`ciudad-lumen
 - `datos/`: recursos `.tres` visuales (paleta del tablero).
 - `recursos/`: tema de interfaz e ícono.
 - `pruebas/`: suites gdUnit4 en espejo de `scripts/` y `fixtures/` con fotos de ejemplo.
-- `docs/`: `learnings.md`.
+- `docs/`: `README.md` (índice, cómo está hecho y cómo se trabaja), reglas, historia, fichas, investigaciones, plan de prueba, revisión, `learnings.md` y `capturas/` del diseño aprobado. Un documento nuevo se agrega a la tabla del índice.
