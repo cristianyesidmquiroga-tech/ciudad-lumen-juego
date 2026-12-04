@@ -235,9 +235,12 @@ export const textos = {
     "Pagaste el curso de inglés que juraste empezar en enero. Paga L 100.", "Organizaste la vaca para el asado. Cada jugador te da L 15 y tú pagas L 30 de carbón."
   ]
 };
+const limpio = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// La Carta Fianza llega como "*Carta Fianza*..." en la muestra y como "Carta Fianza. ..." desde el servidor.
+const FIANZA = /^(\*Carta Fianza\*|Carta Fianza\.\s*)/;
 export function suerte(tipo, texto, n) {
   const color = colorSuerte[tipo], nombre = nombreSuerte[tipo];
-  const fianza = texto.startsWith("*Carta Fianza*"), cuerpo = texto.replace("*Carta Fianza*", "");
+  const fianza = FIANZA.test(texto), cuerpo = limpio(texto.replace(FIANZA, ""));
   let c = `<rect x="18" y="18" width="214" height="40" fill="${color}" stroke="#222" stroke-width="1.4"/>
     <text x="125" y="45" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="600" font-size="20" letter-spacing="2.5" fill="#fff">${nombre.toUpperCase()}</text>
     <rect x="18" y="64" width="214" height="118" fill="#fff"/>${foto(tipo, 18, 64, 214, 118)}
