@@ -2,13 +2,14 @@
 import { dinero } from "./impresos.js";
 import { DATOS, nombreDe } from "./mesa.js";
 
-export function textoEvento(e, foto) {
+// siguiente: el evento que viene después, para saber si un arriendo se pagó o quedó como deuda.
+export function textoEvento(e, foto, siguiente) {
   const quien = foto?.jugadores?.[e.jugador]?.nombre ?? "Alguien";
   const casilla = DATOS[e.casilla] ? nombreDe(DATOS[e.casilla]) : "una casilla";
   const monto = dinero(e.monto ?? 0);
   switch (e.tipo) {
     case "dados": return `${quien} sacó ${e.dados[0]} y ${e.dados[1]}${e.dados[0] === e.dados[1] ? ": ¡par!" : ""}`;
-    case "salida": return `${quien} pasó por Salida y cobró ${monto}`;
+    case "salida": return e.monto ? `${quien} pasó por Salida y cobró ${monto}` : `${quien} pasó por Salida; el predial se llevó todo el pago`;
     case "compra": return `${quien} compró ${casilla} por ${monto}`;
     case "sin_compra": return `${quien} no compró ${casilla}`;
     case "subasta": return `Se subasta ${casilla}`;
@@ -18,6 +19,7 @@ export function textoEvento(e, foto) {
     case "subasta_desierta": return `Nadie ofreció: ${casilla} sigue en el banco`;
     case "arriendo": {
       const dueno = foto?.jugadores?.[e.a ?? foto?.duenos?.[e.casilla]]?.nombre;
+      if (siguiente?.tipo === "deuda" && siguiente.jugador === e.jugador) return `${quien} le debe ${monto} de arriendo${dueno ? ` a ${dueno}` : ""}`;
       return `${quien} pagó ${monto} de arriendo${dueno ? ` a ${dueno}` : ""}`;
     }
     case "carta": return `${quien} sacó ${e.mazo === "caja_vecinal" ? "Caja Vecinal" : "Sorpresa"}: ${e.texto ?? ""}`;
