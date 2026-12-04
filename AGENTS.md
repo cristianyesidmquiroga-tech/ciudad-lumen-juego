@@ -25,7 +25,7 @@ Cliente Godot de Ciudad Lumen. Las reglas viven en el servidor Go (`ciudad-lumen
 - Una funcionalidad por rama y por PR; commits `tipo: descripción` en español.
 - Nada de force, reset --hard, amend ni rebase sobre lo publicado; se corrige con `git revert`.
 - Sin atribución a herramientas de IA en commits, PRs ni archivos.
-- Archivos de código de máximo 700 líneas.
+- Archivos de código de máximo 700 líneas. Las librerías de terceros copiadas sin cambios (salvo la ruta de sus import) van en una carpeta `vendor/` con su licencia y no cuentan.
 - Una tarea solo se cierra con las pruebas en verde y su salida pegada en el PR.
 - Todo cambio visual se abre en Godot y se revisa con captura antes de subir.
 - Antes de fusionar: CodeQL (`actions`) en verde y la skill `security-audit` sin hallazgos críticos ni altos. CodeQL no lee GDScript.

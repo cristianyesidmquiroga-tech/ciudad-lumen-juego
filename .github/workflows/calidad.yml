@@ -46,6 +46,8 @@ jobs:
           fallas=0
           while IFS= read -r -d '' f; do
             case "$f" in
+              # Librerías de terceros copiadas sin cambios salvo la ruta de sus import; no son código del proyecto.
+              */vendor/*) continue ;;
               *.py|*.java|*.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx|*.dart|*.kt|*.go|*.rs|*.c|*.cpp|*.cs|*.php|*.rb|*.sol|*.gd|*.css|*.scss|*.html|*.sql) ;;
               *) continue ;;
             esac
