@@ -5,6 +5,7 @@ import { puntoCasilla, CASILLAS } from "./ciudad.js";
 // Los demás jugadores manejan solos por la calle hasta la casilla que dice la foto, cada uno en su carril.
 const VELOCIDAD = 9;
 const SALTO = 24;
+const RIVALES = ["hipercarro", "moto", "deportivo", "carro"];
 
 function carril(j) {
   return j % 2 ? 1.2 : -1.2;
@@ -29,7 +30,7 @@ export function crearOtros(escena) {
       if (j === foto.yo) return;
       if (jug.quebrado) return autos.has(j) && quitar(j);
       if (!autos.has(j)) {
-        const v = crearVehiculo(j % 2 ? "moto" : "carro", jug.color);
+        const v = crearVehiculo(RIVALES[j % RIVALES.length], jug.color);
         v.colocar(sobreCalle(jug.posicion, j), puntoCasilla(jug.posicion).dir);
         escena.add(v.grupo);
         autos.set(j, { v, casilla: jug.posicion, cola: [] });

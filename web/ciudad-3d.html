@@ -25,8 +25,10 @@
   <input id="nombre" name="nombre" maxlength="16" autocomplete="off" spellcheck="false" required>
   <fieldset class="fichas">
     <legend>Tu ficha</legend>
-    <label><input type="radio" name="ficha" value="carro" checked> Carro de fórmula</label>
-    <label><input type="radio" name="ficha" value="moto"> Moto de carreras</label>
+    <label><input type="radio" name="ficha" value="hipercarro" checked> Hipercarro de pista</label>
+    <label><input type="radio" name="ficha" value="deportivo"> Carro deportivo</label>
+    <label><input type="radio" name="ficha" value="moto"> Moto deportiva</label>
+    <label><input type="radio" name="ficha" value="carro"> Carro de fórmula</label>
   </fieldset>
   <label for="rivales">Máquinas rivales</label>
   <select id="rivales" name="rivales">
@@ -35,7 +37,7 @@
     <option value="3">3</option>
   </select>
   <p class="error" id="error-inicio" role="alert"></p>
-  <button type="submit">Jugar</button>
+  <button type="submit" disabled>Cargando vehículos…</button>
   <p class="ayuda">Teclado: W o flecha arriba acelera, S frena, A y D giran. En el celular, los botones de los lados.</p>
 </form>
 

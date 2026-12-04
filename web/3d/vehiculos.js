@@ -1,21 +1,25 @@
 import * as THREE from "./three.js";
 import { crearCarro } from "./carro.js";
 import { crearMoto } from "./moto.js";
+import { hayModelo, copiaModelo } from "./modelos.js";
 
-// Dos fichas: un carro de fórmula y una moto de carreras, sin marcas. El frente del modelo mira a -Z.
+// Fichas: el fórmula hecho en código y los modelos realistas (hipercarro, deportivo y moto), sin marcas. El frente mira a -Z.
 // Los modelos se arman en metros y se achican a la ciudad, donde un bloque (un piso) son unos 3 m.
 export const METROS = 3;
 
 // En bloques por segundo: 10 son unos 108 km/h.
 const AJUSTES = {
   carro: { maxima: 10, aceleracion: 5, frenado: 9, reversa: 2, giro: 1.9 },
+  hipercarro: { maxima: 10.5, aceleracion: 5.2, frenado: 9, reversa: 2, giro: 1.8 },
+  deportivo: { maxima: 9.5, aceleracion: 4.6, frenado: 8.5, reversa: 2, giro: 1.8 },
   moto: { maxima: 11, aceleracion: 5.5, frenado: 8, reversa: 1.5, giro: 2.3 },
 };
 
 // crearVehiculo arma el modelo y su física de juego: acelera, frena, gira y rebota en el borde de la calle.
 export function crearVehiculo(tipo, color) {
-  const modelo = tipo === "moto" ? crearMoto(color) : crearCarro(color);
-  const ajuste = AJUSTES[tipo];
+  // Si el modelo realista no cargó, la moto y los carros vuelven a los hechos en código.
+  const modelo = hayModelo(tipo) ? copiaModelo(tipo) : tipo === "moto" ? crearMoto(color) : crearCarro(color);
+  const ajuste = AJUSTES[tipo] ?? AJUSTES.carro;
   const grupo = new THREE.Group();
   modelo.grupo.scale.setScalar(1 / METROS);
   // cabina se inclina con la moto: la cámara va ahí, así el tablero no se corre al tomar una curva.

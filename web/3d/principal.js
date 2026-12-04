@@ -9,10 +9,11 @@ import { iniciarPartida } from "./partida.js";
 import { montarInterfaz } from "./interfaz.js";
 import { semilla } from "./texturas.js";
 import { ambiente } from "./piezas.js";
+import { cargarModelos } from "./modelos.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
 const SEGUNDOS_TURNO = 20;
-const COLOR = { carro: "#e5484d", moto: "#0090ff" };
+const COLOR = { carro: "#e5484d", hipercarro: "#3e63dd", deportivo: "#f76b15", moto: "#0090ff" };
 const $ = (s) => document.querySelector(s);
 const menosMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -123,6 +124,15 @@ function animar(encendido) {
 }
 document.addEventListener("visibilitychange", () => animar(!document.hidden));
 animar(true);
+
+// Los modelos realistas pesan unos 6 MB: el botón espera a que carguen; si fallan, se juega con los de código.
+cargarModelos()
+  .catch(() => { $("#error-inicio").textContent = "No cargaron los vehículos realistas; se usan los sencillos."; })
+  .finally(() => {
+    const b = $("#elegir button");
+    b.disabled = false;
+    b.textContent = "Jugar";
+  });
 
 $("#elegir").addEventListener("submit", async (e) => {
   e.preventDefault();
