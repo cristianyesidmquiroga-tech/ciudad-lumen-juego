@@ -58,6 +58,38 @@ export function letrero(lineas, { fondo = "#fbfaf5", borde = "#1c2b4b", ancho = 
   return t;
 }
 
+// tarjeta dibuja la misma lámina del tablero: banda del barrio, nombre, foto y precio. La foto llega después y se repinta.
+export function tarjeta({ nombre, foto, precio, banda, redonda = false }) {
+  const W = 400, H = 520, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const img = new Image();
+  function pintar() {
+    g.fillStyle = "#1c2b4b"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fbfaf5"; g.fillRect(8, 8, W - 16, H - 16);
+    let y = 8;
+    if (banda) { g.fillStyle = banda; g.fillRect(8, 8, W - 16, 86); y += 86; }
+    g.textAlign = "center"; g.textBaseline = "top"; g.fillStyle = "#1c2b4b";
+    g.font = '700 46px "Exo 2", "Arial Narrow", sans-serif';
+    g.fillText(nombre.toUpperCase(), W / 2, y + 16, W - 40);
+    const fy = y + 78, fh = H - fy - (precio ? 84 : 24), fw = redonda ? Math.min(fh, W * .66) : W * .84;
+    if (img.complete && img.naturalWidth) {
+      g.save(); g.beginPath();
+      if (redonda) g.arc(W / 2, fy + fh / 2, fw / 2, 0, Math.PI * 2); else g.rect((W - fw) / 2, fy, fw, fh);
+      g.clip();
+      const r = Math.max(fw / img.naturalWidth, fh / img.naturalHeight), iw = img.naturalWidth * r, ih = img.naturalHeight * r;
+      g.drawImage(img, (W - iw) / 2, fy + (fh - ih) / 2, iw, ih);
+      g.restore();
+    }
+    if (precio) { g.fillStyle = "#3b4a66"; g.font = '700 52px "Exo 2", "Arial Narrow", sans-serif'; g.fillText(precio, W / 2, H - 76); }
+    t.needsUpdate = true;
+  }
+  img.onload = pintar;
+  img.src = new URL(`../img/${foto}.webp`, import.meta.url).href;
+  pintar();
+  return t;
+}
+
 export const mat = (map, extra = {}) => new THREE.MeshLambertMaterial({ map, ...extra });
 export const color = (c, extra = {}) => new THREE.MeshLambertMaterial({ color: c, ...extra });
 export const materiales = {
