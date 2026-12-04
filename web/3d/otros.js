@@ -59,6 +59,7 @@ export function crearOtros(escena) {
         pos.copy(cola.shift());
       } else {
         pos.addScaledVector(hacia.normalize(), paso);
+        v.rodar(dt, paso);
         v.rumbo = Math.atan2(-hacia.x, -hacia.z);
         v.grupo.rotation.y = v.rumbo;
       }

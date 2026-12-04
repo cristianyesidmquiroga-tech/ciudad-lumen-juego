@@ -8,6 +8,7 @@ import { crearOtros } from "./otros.js";
 import { iniciarPartida } from "./partida.js";
 import { montarInterfaz } from "./interfaz.js";
 import { semilla } from "./texturas.js";
+import { ambiente } from "./piezas.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
 const SEGUNDOS_TURNO = 20;
@@ -20,9 +21,12 @@ const render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
 render.setPixelRatio(Math.min(devicePixelRatio, 2));
 render.shadowMap.enabled = true;
 render.shadowMap.type = THREE.PCFSoftShadowMap;
+render.toneMapping = THREE.NeutralToneMapping;
+render.toneMappingExposure = 1.05;
 
 const escena = new THREE.Scene();
 escena.background = new THREE.Color(0xa9d3ee);
+escena.environment = ambiente(render);
 escena.fog = new THREE.Fog(0xa9d3ee, 60, 170);
 escena.add(new THREE.HemisphereLight(0xdff1ff, 0x5b7a3a, 1.6));
 const sol = new THREE.DirectionalLight(0xfff1d6, 2.6);
@@ -54,7 +58,7 @@ function subirAlVehiculo(casilla) {
   const v = crearVehiculo(estado.tipo, COLOR[estado.tipo]);
   const { punto, dir } = puntoCasilla(casilla);
   v.colocar(punto, dir);
-  v.grupo.add(camara);
+  v.cabina.add(camara);
   camara.position.copy(v.ojo);
   camara.rotation.set(-0.05, 0, 0);
   escena.add(v.grupo);
