@@ -47,7 +47,7 @@ inicio.addEventListener("submit", async (e) => {
   red = conectar(await direccionServidor(), {
     alAbrir() {
       $("#aviso-inicio").textContent = "Armando la mesa…";
-      red.enviar("hola", { version: 1 });
+      red.enviar("hola", { version: 2 });
       red.enviar("crear_sala", { nombre });
       red.enviar("elegir", eleccion);
       for (let i = 0; i < maquinas; i++) red.enviar("agregar_maquina", { nivel });
