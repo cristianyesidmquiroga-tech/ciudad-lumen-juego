@@ -103,20 +103,20 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
     },
     // Lo que pasó, para el registro y el dial.
     eventos(lista) {
-      for (const e of lista) {
+      lista.forEach((e, k) => {
         const yo = e.jugador === foto?.yo;
         if (e.tipo === "dados") total(String(e.dados[0] + e.dados[1]));
         if (["compra", "arriendo", "pago"].includes(e.tipo) && yo) total(`-${dinero(e.monto)}`, "menos");
         if (["salida", "cobro"].includes(e.tipo) && yo) total(`+${dinero(e.monto)}`, "mas");
         if (e.tipo === "arriendo" && e.a === foto?.yo) total(`+${dinero(e.monto)}`, "mas");
-        anotar(textoEvento(e, foto), ["compra", "arriendo", "pago", "deuda"].includes(e.tipo) ? "menos" : ["salida", "cobro", "subasta_ganada"].includes(e.tipo) ? "mas" : "");
+        anotar(textoEvento(e, foto, lista[k + 1]), ["compra", "arriendo", "pago", "deuda"].includes(e.tipo) ? "menos" : ["salida", "cobro", "subasta_ganada"].includes(e.tipo) ? "mas" : "");
         if (e.tipo === "carta" && yo && !$(".i3-carta").open) {
           const tipo = e.mazo === "caja_vecinal" ? "caja" : "sorpresa", i = Math.max(0, textos[tipo].findIndex((t) => t === e.texto || t.replace("*Carta Fianza*", "Carta Fianza. ") === e.texto));
           $(".i3-carta .i3-impreso").innerHTML = suerte(tipo, e.texto, i + 1);
           $("#i3-carta-t").textContent = tipo === "caja" ? "Caja Vecinal" : "Sorpresa";
           $(".i3-carta").showModal();
         }
-      }
+      });
     },
     avisar: (texto) => anotar(texto),
     // Tope de tiempo para llegar manejando a la casilla. Llama alAgotar cuando llega a cero.
