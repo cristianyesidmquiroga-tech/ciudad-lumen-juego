@@ -240,8 +240,11 @@ setInterval(() => {
 // ---------- Animación de lo que pasó ----------
 async function animar(eventos) {
   const prisa = pendientes > 3 || quieto;
-  for (const e of eventos) {
-    const texto = textoEvento(e, foto);
+  for (const [k, e] of eventos.entries()) {
+    const antes = eventos[k - 1];
+    // El servidor manda el arriendo y luego el pago del mismo cobro: se cuenta una sola vez.
+    const repetido = e.tipo === "pago" && antes?.tipo === "arriendo" && antes.jugador === e.jugador && antes.monto === e.monto;
+    const texto = repetido ? "" : textoEvento(e, foto, eventos[k + 1]);
     if (texto) avisar(texto);
     const n = e.jugador;
     switch (e.tipo) {
@@ -301,7 +304,9 @@ function terminar(f) {
   clearInterval(reloj);
   const g = f.jugadores[f.ganador];
   const porPatrimonio = ultimoFin?.motivo === "patrimonio" ? " por tener más patrimonio" : "";
-  $("#final-texto").textContent = g ? (f.ganador === f.yo ? `¡Ganaste la partida${porPatrimonio}!` : `¡${g.nombre} ganó la partida${porPatrimonio}!`) : "La partida terminó.";
+  const yo = f.jugadores[f.yo];
+  const perdiste = yo?.quebrado ? "Quebraste. " : f.ganador !== f.yo ? "Perdiste. " : "";
+  $("#final-texto").textContent = g ? (f.ganador === f.yo ? `¡Ganaste la partida${porPatrimonio}!` : `${perdiste}${g.nombre} ganó la partida${porPatrimonio}.`) : "La partida terminó.";
   $("#final").showModal();
 }
 $("#otra").addEventListener("click", () => location.reload());
