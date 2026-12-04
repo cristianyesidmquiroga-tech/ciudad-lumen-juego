@@ -8,6 +8,10 @@
 
 config_version=5
 
+[accesibilidad]
+
+movimiento_reducido=false
+
 [application]
 
 config/name="Ciudad Lumen"
