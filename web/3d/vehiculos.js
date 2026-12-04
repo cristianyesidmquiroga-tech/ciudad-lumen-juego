@@ -1,10 +1,8 @@
 import * as THREE from "./three.js";
-import { crearCarro } from "./carro.js";
-import { crearMoto } from "./moto.js";
-import { hayModelo, copiaModelo } from "./modelos.js";
+import { copiaModelo } from "./modelos.js";
 
-// Fichas: el fórmula y la moto hechos en código pieza por pieza, y los carros realistas (hipercarro y deportivo). El frente mira a -Z.
-// Los modelos se arman en metros y se achican a la ciudad, donde un bloque (un piso) son unos 3 m.
+// Fichas: fórmula, hipercarro, deportivo y moto, todos modelos completos. El frente mira a -Z.
+// Los modelos vienen en metros y se achican a la ciudad, donde un bloque (un piso) son unos 3 m.
 export const METROS = 3;
 
 // En bloques por segundo: 10 son unos 108 km/h.
@@ -17,8 +15,7 @@ const AJUSTES = {
 
 // crearVehiculo arma el modelo y su física de juego: acelera, frena, gira y rebota en el borde de la calle.
 export function crearVehiculo(tipo, color) {
-  // Si un carro realista no cargó, se usa el fórmula hecho en código.
-  const modelo = hayModelo(tipo) ? copiaModelo(tipo) : tipo === "moto" ? crearMoto(color) : crearCarro(color);
+  const modelo = copiaModelo(tipo, color);
   const ajuste = AJUSTES[tipo] ?? AJUSTES.carro;
   const grupo = new THREE.Group();
   modelo.grupo.scale.setScalar(1 / METROS);
@@ -27,7 +24,7 @@ export function crearVehiculo(tipo, color) {
   grupo.add(modelo.grupo, cabina);
   const v = {
     tipo, grupo, cabina, cuerpo: modelo.grupo, volante: modelo.volante, ruedas: modelo.ruedas,
-    ojo: modelo.ojo.clone().divideScalar(METROS), mirada: modelo.mirada ?? -0.05, espejos: modelo.espejos ?? [], pantalla: modelo.pantalla,
+    ojo: modelo.ojo.clone().divideScalar(METROS), mirada: modelo.mirada, cola: modelo.cola / METROS,
     velocidad: 0, rumbo: 0, inclinacion: 0, giro: 0,
   };
   const adelante = new THREE.Vector3();
@@ -66,7 +63,7 @@ function mover(v, a, dt, { acelerar = 0, frenar = 0, girar = 0, detener = 0 }, e
 // rodar hace girar las llantas según lo que avanzó y dobla las delanteras al girar.
 function rodar(v, dt, avance) {
   for (const r of v.ruedas) {
-    r.giro.rotation.x -= (avance * METROS) / r.radio;
-    if (r.delantera) r.soporte.rotation.y = v.giro * (v.tipo === "moto" ? 0.2 : 0.35);
+    r.giro.rotation.x += (avance * METROS) / r.radio;
+    if (r.delantera) r.soporte.rotation.y = v.giro * 0.35;
   }
 }

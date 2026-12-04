@@ -8,12 +8,10 @@ import { crearOtros } from "./otros.js";
 import { iniciarPartida } from "./partida.js";
 import { montarInterfaz } from "./interfaz.js";
 import { semilla } from "./texturas.js";
-import { ambiente } from "./piezas.js";
-import { cargarModelos, hayModelo, MODELOS } from "./modelos.js";
-import { crearRetrovisor, vidrio } from "./espejos.js";
+import { ambiente } from "./ambiente.js";
+import { cargarModelos, vestirCabina as vestir } from "./modelos.js";
+import { crearRetrovisor } from "./espejos.js";
 import { crearPantalla } from "./pantalla.js";
-import { cabinaCarro } from "./cabina-carro.js";
-import { material as piezas } from "./piezas.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
 const SEGUNDOS_TURNO = 20;
@@ -74,34 +72,10 @@ function subirAlVehiculo(casilla) {
   estado.casilla = casilla;
 }
 
-// vestirCabina pone lo que ve el piloto: manubrio o volante con todo su detalle, tablero vivo y espejos que reflejan.
+// vestirCabina: los espejos del modelo reflejan lo de atrás y la pantalla marca la velocidad real.
 function vestirCabina(v) {
-  const tipo = estado.tipo, real = hayModelo(tipo);
-  let extra = null;
-  if (real) extra = cabinaCarro({ retrovisor, pantalla, ...MODELOS[tipo] });
-  if (extra) {
-    extra.grupo.scale.setScalar(1 / METROS);
-    v.cabina.add(extra.grupo);
-    v.volante = extra.volante;
-  } else if (tipo === "moto") {
-    for (const e of v.espejos) {
-      const cristal = vidrio(retrovisor.material, e.ancho, e.alto, e.lado < 0 ? 0 : 0.5, e.lado < 0 ? 0.5 : 1);
-      cristal.position.set(...e.posicion);
-      v.cuerpo.add(cristal);
-    }
-    const p = v.pantalla, tablero = new THREE.Mesh(new THREE.PlaneGeometry(p.ancho, p.alto), pantalla.material);
-    tablero.position.set(...p.posicion);
-    tablero.rotation.x = p.giro;
-    v.cuerpo.add(tablero);
-  } else if (tipo === "carro") {
-    for (const lado of [-1, 1]) {
-      const cristal = vidrio(retrovisor.material, 0.11, 0.045, lado < 0 ? 0 : 0.5, lado < 0 ? 0.5 : 1);
-      cristal.position.set(lado * 0.46, 0.72, -0.475);
-      v.cuerpo.add(cristal);
-    }
-    v.volante.traverse((o) => { if (o.material === piezas.pantalla) o.material = pantalla.material; });
-  }
-  retrovisor.montar(v.cabina, tipo === "moto" ? 0.4 : 0.9, tipo === "moto" ? 0.45 : 0.4);
+  vestir(v.cuerpo, { espejo: retrovisor.material, tablero: pantalla.material });
+  retrovisor.montar(v.cabina, v.cola + 0.1, v.ojo.y);
 }
 
 // alFoto: la foto es la verdad; si la casilla cambió sin manejar (Comisaría o carta), el vehículo salta.
@@ -161,14 +135,14 @@ function cuadro(tiempo) {
 // El navegador ya pausa el dibujo cuando la pestaña no se ve; dt se corta en 0,05 s al volver.
 render.setAnimationLoop(cuadro);
 
-// Los modelos realistas pesan unos 6 MB: el botón espera a que carguen; si fallan, se juega con los de código.
-cargarModelos()
-  .catch(() => { $("#error-inicio").textContent = "No cargaron los vehículos realistas; se usan los sencillos."; })
-  .finally(() => {
-    const b = $("#elegir button");
-    b.disabled = false;
-    b.textContent = "Jugar";
-  });
+// Los vehículos pesan unos 13 MB: el botón espera a que carguen.
+cargarModelos().then(
+  () => {
+    $("#elegir button").disabled = false;
+    $("#elegir button").textContent = "Jugar";
+  },
+  () => { $("#error-inicio").textContent = "No cargaron los vehículos. Revisa la conexión y recarga la página."; },
+);
 
 $("#elegir").addEventListener("submit", async (e) => {
   e.preventDefault();

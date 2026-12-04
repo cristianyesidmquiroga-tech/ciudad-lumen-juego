@@ -88,6 +88,7 @@ html, body {
 .error { color: #ffb4a8; font-weight: 600; }
 .error:empty { display: none; }
 .ayuda { font-size: 0.85rem; opacity: 0.8; }
+.ayuda a { color: var(--oro); }
 
 .velocidad {
   position: fixed;
