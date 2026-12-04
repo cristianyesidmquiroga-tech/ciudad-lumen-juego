@@ -4,9 +4,10 @@ const SILENCIO_MAXIMO = 45000;
 
 // En el PC se usa el servidor local; publicado, la dirección sale de config.json (la pone el despliegue).
 export async function direccionServidor() {
-  const pedida = new URLSearchParams(location.search).get("servidor");
-  if (pedida && /^wss?:\/\//.test(pedida)) return pedida;
-  if (["127.0.0.1", "localhost"].includes(location.hostname)) return LOCAL;
+  if (["127.0.0.1", "localhost"].includes(location.hostname)) {
+    const pedida = new URLSearchParams(location.search).get("servidor");
+    return pedida && /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/ws$/.test(pedida) ? pedida : LOCAL;
+  }
   try {
     const r = await fetch("config.json", { cache: "no-store" });
     const { servidor } = await r.json();

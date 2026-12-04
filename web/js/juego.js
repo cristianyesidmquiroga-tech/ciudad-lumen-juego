@@ -9,6 +9,7 @@ import { textoEvento } from "./avisos.js";
 const PERSONAJES = [["gato", "Gato Contador"], ["perro", "Perro Tranquilo"], ["senor", "Señor Pensativo"], ["abuela", "Abuela Influencer"], ["paloma", "Paloma Ejecutiva"], ["llama", "Llama Millonaria"]];
 const FICHAS = [["torre", "Torre"], ["chiva", "Chiva"], ["bici", "Bicicleta"], ["taza", "Taza"], ["paraguas", "Paraguas"], ["llave", "Llave"]];
 const COLORES = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#12a594", "#0090ff", "#3e63dd", "#8e4ec6", "#d6409f", "#8b5a2b"];
+const NOMBRES_COLOR = ["Rojo", "Naranja", "Amarillo", "Verde", "Menta", "Azul", "Índigo", "Morado", "Rosado", "Café"];
 const POR_CASILLA = {
   construir: { titulo: "Construir una casa", ayuda: "Sube el arriendo que cobras en esa calle.", dice: "cuesta" },
   vender: { titulo: "Vender una casa", ayuda: "El banco te da la mitad de lo que costó.", dice: "te dan" },
@@ -19,13 +20,13 @@ const $ = (s) => document.querySelector(s);
 
 const pantalla = $(".pantalla");
 const inicio = $("#inicio");
-let red = null, esperando = 0, foto = null, vista = [], posVista = [], cola = Promise.resolve(), pendientes = 0, reloj = null, segundos = 0;
+let primeraVez = true, red = null, esperando = 0, foto = null, vista = [], posVista = [], cola = Promise.resolve(), pendientes = 0, reloj = null, segundos = 0;
 const eleccion = { personaje: "gato", color: "#0090ff", ficha: "chiva" };
 
 // ---------- Inicio ----------
 function pintarInicio() {
   $("#personajes").innerHTML = PERSONAJES.map(([id, nom]) => `<button type="button" data-p="${id}" aria-pressed="${id === eleccion.personaje}"><img src="img/${id}.webp" alt="" width="56" height="56"><span>${nom}</span></button>`).join("");
-  $("#colores").innerHTML = COLORES.map((c) => `<button type="button" data-c="${c}" style="--c:${c}" aria-pressed="${c === eleccion.color}" aria-label="Color ${c}"></button>`).join("");
+  $("#colores").innerHTML = COLORES.map((c) => `<button type="button" data-c="${c}" style="--c:${c}" aria-pressed="${c === eleccion.color}" aria-label="${NOMBRES_COLOR[COLORES.indexOf(c)]}"></button>`).join("");
   $("#fichas").innerHTML = FICHAS.map(([id, nom]) => `<button type="button" data-f="${id}" aria-pressed="${id === eleccion.ficha}"><span class="metal" style="--aro:${eleccion.color};--img:url('${new URL(`img/fichas/${id}.webp`, location.href).href}')"><i></i><img src="img/fichas/${id}.webp" alt="" width="48" height="48"></span><span>${nom}</span></button>`).join("");
 }
 inicio.addEventListener("click", (e) => {
@@ -69,7 +70,7 @@ function recibir(t, d, n) {
     else { avisar(d.texto ?? "No se pudo hacer eso."); activarBotones(true); }
   } else if (t === "sala" && !inicio.hidden && $("#nivel").value === "dificil" && d.ventajas?.length) mostrarVentajas(d.ventajas);
   else if (t === "eventos" && Array.isArray(d.eventos)) encolar(() => animar(d.eventos));
-  else if (t === "foto") encolar(() => aplicarFoto(d));
+  else if (t === "foto") { const llego = Date.now(); encolar(() => aplicarFoto(d, llego)); }
 }
 
 // En Difícil se ve antes de empezar qué ventajas tienen las máquinas.
@@ -113,7 +114,6 @@ function primeraFoto(f) {
   posVista = f.jugadores.map((j) => j.posicion);
   ponerFichas(pantalla, vista, posVista);
   reloj = arrancarReloj(Date.now());
-  $(".accion .boton-principal")?.focus();
 }
 
 const duenoDe = (i) => {
@@ -121,7 +121,7 @@ const duenoDe = (i) => {
   return d === undefined ? "" : d === foto.yo ? "tuya" : foto.jugadores[d]?.nombre ?? "";
 };
 
-async function aplicarFoto(f) {
+async function aplicarFoto(f, llego = Date.now()) {
   const primera = !foto;
   foto = f;
   if (primera) primeraFoto(f);
@@ -136,7 +136,7 @@ async function aplicarFoto(f) {
   const propias = Object.entries(f.duenos ?? {}).filter(([, d]) => d === f.yo).map(([c]) => Number(c));
   const clave = `${f.jugadores[f.yo]?.efectivo}|${propias.join(",")}`;
   if (pantalla.dataset.pilas !== clave) { pantalla.dataset.pilas = clave; armarPilas(pantalla, f.jugadores[f.yo]?.efectivo ?? 0, propias); }
-  segundos = f.subasta ? f.subasta.segundos : 0;
+  segundos = f.subasta ? Math.max(0, f.subasta.segundos - (Date.now() - llego) / 1000) : 0;
   pintarAcciones(f);
   if (f.fase === "terminada") terminar(f);
 }
@@ -152,7 +152,13 @@ function pintarJugadores(f) {
 // ---------- Botones: solo lo que el servidor permite ----------
 function pintarAcciones(f) {
   const titulo = $(".accion small"), caja = $(".accion .botones");
-  titulo.textContent = tituloFase(f);
+  const texto = tituloFase(f);
+  if (titulo.textContent !== texto) titulo.textContent = texto;
+  const clave = JSON.stringify(f.acciones_posibles ?? []);
+  if (caja.dataset.clave === clave) { if (!esperando) activarBotones(true); return; }
+  const abiertos = [...caja.querySelectorAll("details[open] summary")].map((s) => s.textContent);
+  const enfocado = caja.contains(document.activeElement) ? document.activeElement.textContent : null;
+  caja.dataset.clave = clave;
   caja.innerHTML = "";
   const acciones = f.acciones_posibles ?? [];
   for (const a of acciones.filter((x) => !POR_CASILLA[x.accion])) {
@@ -161,6 +167,10 @@ function pintarAcciones(f) {
   }
   for (const a of acciones.filter((x) => POR_CASILLA[x.accion])) elegirCasilla(caja, a);
   caja.querySelector("button")?.classList.add("boton-principal");
+  caja.querySelectorAll("details").forEach((d) => { if (abiertos.includes(d.querySelector("summary").textContent)) d.open = true; });
+  const volver = [...caja.querySelectorAll("button")].find((b) => b.textContent === enfocado) ?? (enfocado !== null || primeraVez ? caja.querySelector("button") : null);
+  primeraVez = false;
+  volver?.focus({ preventScroll: true });
   if (esperando) activarBotones(false);
 }
 
@@ -205,14 +215,18 @@ const activarBotones = (si) => document.querySelectorAll(".accion .botones butto
 
 function tituloFase(f) {
   if (f.fase === "terminada") return "Partida terminada";
-  if (f.subasta) return `Subasta de ${nombreDe(DATOS[f.subasta.casilla])}: ${f.subasta.postor < 0 ? "nadie ha ofrecido" : `${f.jugadores[f.subasta.postor].nombre} ofrece ${dinero(f.subasta.oferta)}`}. Quedan ${Math.ceil(segundos)} s`;
+  if (f.subasta) return `Subasta de ${nombreDe(DATOS[f.subasta.casilla])}: ${f.subasta.postor < 0 ? "nadie ha ofrecido" : `${f.jugadores[f.subasta.postor].nombre} ofrece ${dinero(f.subasta.oferta)}`}`;
   if (f.deudas?.some((d) => d.deudor === f.yo)) return "Debes plata: págala, o vende o hipoteca para juntarla";
   if (f.turno !== f.yo) return `Turno de ${f.jugadores[f.turno]?.nombre ?? ""}`;
   if (f.fase === "tirar") return `Te toca, ${f.jugadores[f.yo].nombre}`;
   if (f.fase === "comprar") return `¿Compras ${nombreDe(DATOS[f.pendiente])}?`;
   return f.otra_tirada ? "Sacaste par: tira otra vez" : "Ya moviste. Cuando quieras, termina tu turno";
 }
-setInterval(() => { if (foto?.subasta && segundos > 0) { segundos = Math.max(0, segundos - 1); $(".accion small").textContent = tituloFase(foto); } }, 1000);
+setInterval(() => {
+  const r = $(".accion .reloj-subasta");
+  if (foto?.subasta && segundos > 0) segundos = Math.max(0, segundos - 1);
+  if (r) r.textContent = foto?.subasta ? `Quedan ${Math.ceil(segundos)} s` : "";
+}, 1000);
 
 // ---------- Animación de lo que pasó ----------
 async function animar(eventos) {
@@ -243,10 +257,9 @@ async function animar(eventos) {
       case "carta": {
         const tipo = e.mazo === "caja_vecinal" ? "caja" : "sorpresa";
         SONIDOS[tipo]();
-        if (n === foto?.yo && !prisa) {
-          const cerrado = new Promise((listo) => visor.addEventListener("close", listo, { once: true }));
-          verCasilla({ tipo, n: textos[tipo].indexOf(e.texto) >= 0 ? textos[tipo].indexOf(e.texto) : 0 }, "", null, e.texto);
-          await cerrado;
+        if (n === foto?.yo && !prisa && !visor.open) {
+          const i = textos[tipo].findIndex((t) => t === e.texto || t.replace("*Carta Fianza*", "Carta Fianza. ") === e.texto);
+          verCasilla({ tipo, n: Math.max(0, i) }, "", null, e.texto);
         }
         break;
       }
@@ -267,11 +280,11 @@ async function caminar(n, destino, prisa) {
   sonar(DATOS[destino]);
 }
 
-const bitacora = [];
 function avisar(texto) {
-  bitacora.push(texto);
-  if (bitacora.length > 5) bitacora.shift();
-  $(".bitacora").innerHTML = bitacora.map((t) => `<li>${esc(t)}</li>`).join("");
+  const lista = $(".bitacora"), li = document.createElement("li");
+  li.textContent = texto;
+  lista.append(li);
+  while (lista.children.length > 5) lista.firstElementChild.remove();
 }
 
 function terminar(f) {

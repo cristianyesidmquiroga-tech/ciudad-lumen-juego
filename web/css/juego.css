@@ -40,6 +40,8 @@ body.juego main { min-block-size: 100dvh; display: grid; place-items: center; }
 .juego .mazo { grid-area: mazo; position: relative; inset: auto; translate: none; align-self: end; justify-self: center; inline-size: min(7em, 60%); }
 .juego .monton { display: none; }
 .botones { display: grid; gap: .45em; }
+.reloj-subasta { font: 700 .9em/1 var(--f-ui); color: var(--oro); text-align: center; }
+.reloj-subasta:empty { display: none; }
 .juego .accion .boton { inline-size: 100%; padding: .7em .9em; font-size: .82em; letter-spacing: .06em; white-space: normal; line-height: 1.2; cursor: pointer; }
 .juego .accion .boton:disabled { cursor: progress; }
 .grupo { border: 1px solid var(--linea); border-radius: 10px; background: #ffffffb0; padding: .35em .5em; display: grid; gap: .35em; }
