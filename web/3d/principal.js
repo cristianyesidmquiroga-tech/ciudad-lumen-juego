@@ -41,10 +41,10 @@ escena.add(sol, sol.target);
 
 const { lotes } = crearCiudad(escena, semilla(2026), crearCasilla);
 const recorrido = crearRecorrido(escena);
-const controles = crearControles($("#mandos"));
+const controles = crearControles($("#mandos"), lienzo);
 const otros = crearOtros(escena);
 const camara = new THREE.PerspectiveCamera(72, 1, 0.03, 400);
-camara.position.set(40, 22, 40);
+camara.position.set(58, 32, 58);
 camara.lookAt(0, 0, 0);
 const reloj = new THREE.Timer();
 const retrovisor = crearRetrovisor(render, escena);
@@ -65,6 +65,7 @@ function subirAlVehiculo(casilla) {
   v.colocar(punto, dir);
   v.cabina.add(camara);
   camara.position.copy(v.ojo);
+  camara.rotation.order = "YXZ";
   camara.rotation.set(v.mirada, 0, 0);
   escena.add(v.grupo);
   vestirCabina(v);
@@ -74,7 +75,7 @@ function subirAlVehiculo(casilla) {
 
 // vestirCabina: los espejos del modelo reflejan lo de atrás y la pantalla marca la velocidad real.
 function vestirCabina(v) {
-  vestir(v.cuerpo, { espejo: retrovisor.material, tablero: pantalla.material });
+  vestir(v.cuerpo, { espejo: retrovisor.material, tablero: pantalla.material, pantallas: pantalla.carroDe });
   retrovisor.montar(v.cabina, v.cola + 0.1, v.ojo.y);
 }
 
@@ -117,10 +118,12 @@ function cuadro(tiempo) {
   if (v) {
     const entrada = !recorrido.activo ? { detener: 1 } : recorrido.piloto ? recorrido.pilotar(v) : controles.leer();
     v.actualizar(dt, entrada, enCalle);
+    camara.rotation.y += (controles.mirar() - camara.rotation.y) * Math.min(1, 10 * dt);
     if (recorrido.actualizar(dt, v).llego) llegar();
     const kmh = Math.abs(v.velocidad) * METROS * 3.6;
     $("#velocidad").textContent = `${Math.round(kmh)} km/h`;
-    pantalla.actualizar(dt, kmh, Math.abs(v.velocidad) / 11);
+    const p = v.grupo.position;
+    pantalla.actualizar(dt, kmh, Math.abs(v.velocidad) / 11, { yo: { x: p.x, z: p.z, rumbo: v.rumbo }, otros: otros.posiciones(), destino: recorrido.activo ? estado.destino : null, tiempo: tiempo / 1000 });
     retrovisor.actualizar();
     if (!menosMovimiento.matches) {
       camara.fov = 72 + Math.min(12, Math.abs(v.velocidad) * 1.2);

@@ -1,8 +1,8 @@
 // Arte de cada casilla dentro de la ciudad de bloques. Un lote de 6 x 6 bloques con el frente hacia +Z.
 import * as THREE from "./three.js";
 import { DATOS } from "../js/mesa.js";
-import { nombreSuerte } from "../js/impresos.js";
-import { texturas, fachada, letrero, mat, color, materiales as M, caja } from "./texturas-lote.js";
+import { nombreSuerte, dinero } from "../js/impresos.js";
+import { texturas, fachada, letrero, tarjeta, mat, color, materiales as M, caja } from "./texturas-lote.js";
 import { edificio, ESTILO_BARRIO } from "./edificio-detallado.js";
 
 const BARRIOS = ["puerto", "jardin", "arte", "mercado", "universidad", "ribera", "centro", "colinas"];
@@ -20,7 +20,7 @@ function arbol(g, x, z, alto = 1.4) {
   g.add(caja(1.6, 1, 1.6, M.hojas, x, ALTO_SUELO + alto + .4, z));
   g.add(caja(1, .6, 1, M.hojas, x, ALTO_SUELO + alto + 1.1, z));
 }
-// Letrero en dos postes, mirando a la calle.
+// Letrero en dos postes, mirando a la calle. Las casillas con tarjeta muestran la misma lámina del tablero.
 function tablero(g, textura, { x = 0, z = 2.6, ancho = 3.2, alto = 1.6, y = 1.2 } = {}) {
   for (const sx of [-1, 1]) g.add(caja(.16, y + alto / 2, .16, M.madera, x + sx * (ancho / 2 - .2), ALTO_SUELO + (y + alto / 2) / 2, z));
   const tabla = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto, .12), [M.madera, M.madera, M.madera, M.madera, mat(textura), M.madera]);
@@ -33,7 +33,7 @@ function tablero(g, textura, { x = 0, z = 2.6, ancho = 3.2, alto = 1.6, y = 1.2 
 function calle(g, d, i) {
   const k = d.k;
   g.userData.obra = new THREE.Group(); g.add(g.userData.obra);
-  g.userData.cartel = tablero(g, letrero([{ texto: k.nombre.toUpperCase(), tam: 40, color: "#fff", banda: k.barrio.color }, { texto: `Precio L ${k.precio}`, tam: 46 }, { texto: `Arriendo L ${k.renta[0]}`, tam: 36, peso: 600 }]), { x: -1.2, z: 2.4, ancho: 3.2 });
+  g.userData.cartel = tablero(g, tarjeta({ nombre: k.nombre, foto: k.img, precio: dinero(k.precio), banda: k.barrio.color }), { x: -1.3, z: 2.4, ancho: 2.2, alto: 2.86, y: .9 });
   arbol(g, 2.2, 2.2, 1);
 }
 function pintarCalle(g, d, i, { dueno, color: c, nivel = 0, hipotecada = false }) {
@@ -63,8 +63,8 @@ function pintarCalle(g, d, i, { dueno, color: c, nivel = 0, hipotecada = false }
     poner(edificio({ ancho: 3.6, fondo: 2.4, pisos: 1, estilo, acento: c, semilla: i }), 0, -1.4, 1, 3.6, 2.4);
   }
   // Banderín del dueño en el poste del letrero.
-  obra.add(caja(.08, 1.6, .08, M.piedra, -2.9, ALTO_SUELO + 3.6, 2.4));
-  obra.add(caja(.7, .45, .05, marca, -2.5, ALTO_SUELO + 4.1, 2.4));
+  obra.add(caja(.08, 1.6, .08, M.piedra, -2.9, ALTO_SUELO + 4.2, 2.4));
+  obra.add(caja(.7, .45, .05, marca, -2.5, ALTO_SUELO + 4.7, 2.4));
   if (hipotecada) obra.add(caja(2.6, .7, .1, mat(letrero([{ texto: "HIPOTECADA", tam: 60, color: "#fff" }], { fondo: "#55607a", borde: "#33394a", alto: 128 })), 1.2, ALTO_SUELO + 3.2, 2.42));
 }
 
@@ -78,7 +78,7 @@ function estacion(g, d) {
   const vagon = color("#2f5fa7");
   g.add(caja(4.2, 1.4, 1.1, vagon, -.3, ALTO_SUELO + .8, .6));
   g.add(caja(4.2, .4, 1.12, mat(fachada("#2f5fa7", 9)), -.3, ALTO_SUELO + 1.2, .6));
-  tablero(g, letrero([{ texto: d.nombre.toUpperCase(), tam: 40, color: "#fff", banda: "#1c2b4b" }, { texto: "Precio L 250", tam: 46 }, { texto: "Arriendo desde L 30", tam: 34, peso: 600 }]), { x: 1.4, z: 2.4, ancho: 3 });
+  tablero(g, tarjeta({ nombre: d.nombre, foto: "metro", precio: dinero(250) }), { x: 1.6, z: 2.4, ancho: 2.2, alto: 2.86, y: .9 });
 }
 
 // ---------- Sorpresa y Caja Vecinal: quiosco con su color ----------
@@ -87,7 +87,7 @@ function quiosco(g, d) {
   g.add(caja(2.6, 2, 2.2, color(c), 0, ALTO_SUELO + 1, -.6));
   g.add(caja(3, .3, 2.6, color("#fbfaf5"), 0, ALTO_SUELO + 2.15, -.6));
   g.add(caja(1.8, .9, .06, mat(letrero([{ texto: esCaja ? "CAJA" : "?", tam: esCaja ? 90 : 160, color: "#fff" }], { fondo: c, borde: "#fbfaf5", ancho: 256, alto: 256 })), 0, ALTO_SUELO + 1.2, .52));
-  tablero(g, letrero([{ texto: nombreSuerte[d.tipo].toUpperCase(), tam: 44, color: "#fff", banda: c }, { texto: "Toma una carta", tam: 42, peso: 600 }]), { x: 0, z: 2.5, ancho: 3, alto: 1.2, y: .6 });
+  tablero(g, tarjeta({ nombre: nombreSuerte[d.tipo], foto: d.tipo, redonda: true }), { x: -1.7, z: 2.5, ancho: 2, alto: 2.6, y: .6 });
   arbol(g, -2.2, -2.2, 1); arbol(g, 2.2, -2.2, 1.2);
 }
 
