@@ -177,7 +177,15 @@ $("#elegir").addEventListener("submit", async (e) => {
         $("#elegir button").disabled = false;
         $(".capa").replaceChildren();
       },
-      alCerrar: () => estado.interfaz?.avisar("Se cerró la conexión con el servidor."),
+      alCerrar: (texto, empezo) => {
+        if (empezo) {
+          if (!estado.interfaz.terminada()) estado.interfaz.cortar(texto || "Se perdió la conexión con el servidor.");
+          return;
+        }
+        $("#error-inicio").textContent = texto || "No se pudo conectar con el servidor del juego.";
+        $("#elegir button").disabled = false;
+        $(".capa").replaceChildren();
+      },
     },
   );
 });

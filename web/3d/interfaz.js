@@ -24,7 +24,8 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     <dialog class="i3-dialogo i3-compra" aria-labelledby="i3-compra-t"><div class="i3-impreso"></div><h2 id="i3-compra-t"></h2>
       <div class="i3-botones"><button type="button" class="i3-sec" data-r="no_comprar">Saltar</button><button type="button" class="i3-pri" data-r="comprar"></button></div></dialog>
     <dialog class="i3-dialogo i3-carta" aria-labelledby="i3-carta-t"><h2 id="i3-carta-t" class="i3-oculto"></h2><div class="i3-impreso"></div><button type="button" class="i3-pri" data-r="ok">OK</button></dialog>
-    <dialog class="i3-dialogo i3-final" aria-labelledby="i3-final-t"><h2 id="i3-final-t"></h2><ol class="i3-tabla" aria-label="Tabla final por patrimonio"></ol><button type="button" class="i3-pri" data-r="otra">Jugar otra partida</button></dialog>`);
+    <dialog class="i3-dialogo i3-final" aria-labelledby="i3-final-t"><h2 id="i3-final-t"></h2><ol class="i3-tabla" aria-label="Tabla final por patrimonio"></ol><button type="button" class="i3-pri" data-r="otra">Jugar otra partida</button></dialog>
+    <dialog class="i3-dialogo i3-corte" aria-labelledby="i3-corte-t" aria-describedby="i3-corte-p"><h2 id="i3-corte-t"></h2><p id="i3-corte-p">Esta partida ya no se puede seguir. Empieza otra cuando quieras.</p><button type="button" class="i3-pri" data-r="otra">Volver a jugar</button></dialog>`);
   const $ = (s) => raiz.querySelector(s);
   let foto = null, reloj = null, cuenta = null, motivoFin = "", finSubasta = 0;
   // El reloj de la subasta lo lleva el servidor; aquí solo se cuenta hacia atrás desde la última foto.
@@ -53,9 +54,11 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     pedir(() => alAccion?.(r, {}));
   });
   $(".i3-carta [data-r]").addEventListener("click", () => $(".i3-carta").close());
-  $(".i3-final [data-r]").addEventListener("click", () => location.reload());
-  // La final no se cierra con Escape: ya no hay partida detrás.
-  $(".i3-final").addEventListener("cancel", (e) => e.preventDefault());
+  // La final y el corte no se cierran con Escape: ya no hay partida que seguir.
+  for (const d of raiz.querySelectorAll(".i3-final, .i3-corte")) {
+    d.querySelector("[data-r]").addEventListener("click", () => location.reload());
+    d.addEventListener("cancel", (e) => e.preventDefault());
+  }
   $(".i3-acciones").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-accion]");
     if (!b) return;
@@ -137,6 +140,17 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     raiz.querySelectorAll(".i3-compra, .i3-carta").forEach((d) => d.open && d.close());
     $(".i3-final").showModal();
   }
+  // cortar avisa que se perdió la conexión: nada más se puede hacer en esta página.
+  function cortar(texto) {
+    if ($(".i3-final").open || $(".i3-corte").open) return;
+    clearInterval(reloj);
+    clearInterval(cuenta);
+    $(".i3-contador").hidden = true;
+    raiz.querySelectorAll(".i3-tirar, .i3-acciones button").forEach((x) => { x.disabled = true; });
+    raiz.querySelectorAll(".i3-compra, .i3-carta").forEach((d) => d.open && d.close());
+    $("#i3-corte-t").textContent = texto;
+    $(".i3-corte").showModal();
+  }
   const total = (texto, clase = "") => { const t = $(".i3-total"); t.textContent = texto; t.className = `i3-total ${clase}`; };
 
   return {
@@ -149,6 +163,7 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
       if (f.fase === "terminada") terminar(f);
     },
     terminada: () => foto?.fase === "terminada",
+    cortar,
     // Lo que pasó, para el registro y el dial.
     eventos(lista) {
       lista.forEach((e, k) => {
