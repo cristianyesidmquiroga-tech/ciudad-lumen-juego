@@ -116,14 +116,26 @@ export function animar(p, dt, caminando, tiempo = 0) {
 const POSTURAS = {
   hipercarro: [.25, 1.45, -1.2, 1.05, -.35, -.2],
   deportivo: [.2, 1.45, -1.25, 1.05, -.35, -.15],
-  carro: [.55, 1.5, -.25, 1.25, -.2, -.5],
+  carro: [.95, 1.6, -.05, .75, -.55, -.85],
   moto: [-.38, 1.05, -1.6, .95, -.45, .35],
 };
 
 // piloto sienta a una persona en el vehículo v con la postura de ese vehículo y los ojos donde el vehículo
 // tiene la vista (v.ojo). Queda dentro de la cabina, que se inclina con la moto en las curvas.
-export function piloto(v, camisa, semilla = 0, escala = v.tipo === "moto" ? .7 : .8) {
+// Tamaño de cada piloto para que quepa en su cabina sin salirse por el techo, las puertas ni el piso.
+const TAMANO = { hipercarro: .6, deportivo: .62, carro: .47, moto: .6 };
+// HUNDIR baja al piloto bajo la línea de la vista: en el fórmula solo asoman el casco y los hombros.
+const HUNDIR = { carro: .06 };
+
+// casco: en el fórmula y la moto la cabeza va con casco del color del jugador y visor oscuro.
+function casco(cabeza, color) {
+  pieza(cabeza, .175, .17, .175, color, 0, .03, .002);
+  pieza(cabeza, .155, .05, .01, "#1a2230", 0, .035, -.088);
+}
+
+export function piloto(v, camisa, semilla = 0, escala = TAMANO[v.tipo] ?? .6) {
   const p = persona(camisa, semilla), u = p.userData;
+  if (v.tipo === "carro" || v.tipo === "moto") casco(u.cabeza, camisa);
   const [tronco, muslo, rodilla, hombro, codo, cabeza] = POSTURAS[v.tipo] ?? POSTURAS.hipercarro;
   u.cuerpo.rotation.x = tronco;
   u.piernas.forEach((l, k) => { l.cadera.rotation.x = muslo; l.rodilla.rotation.x = rodilla; l.cadera.rotation.z = (k ? -1 : 1) * (v.tipo === "moto" ? .18 : .05); });
@@ -133,6 +145,7 @@ export function piloto(v, camisa, semilla = 0, escala = v.tipo === "moto" ? .7 :
   p.updateMatrixWorld(true);
   const ojo = p.getObjectByName("ojo").getWorldPosition(new THREE.Vector3());
   p.position.copy(v.ojo).sub(ojo);
+  p.position.y -= HUNDIR[v.tipo] ?? 0;
   v.cabina.add(p);
   return p;
 }
