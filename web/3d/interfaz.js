@@ -32,6 +32,17 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     <dialog class="i3-dialogo i3-corte" aria-labelledby="i3-corte-t" aria-describedby="i3-corte-p"><h2 id="i3-corte-t"></h2><p id="i3-corte-p">Esta partida ya no se puede seguir. Empieza otra cuando quieras.</p><button type="button" class="i3-pri" data-r="otra">Volver a jugar</button></dialog>`);
   const $ = (s) => raiz.querySelector(s);
   let foto = null, reloj = null, cuenta = null, motivoFin = "", finSubasta = 0, ultimoArriendo = null;
+  // Construir, vender, hipotecar y recuperar se recogen solos en «Más acciones» para no tapar la vista;
+  // el registro se desvanece unos segundos después del último aviso.
+  let claveCasillas = "", abiertas = false, recoger = null, apagarRegistro = null;
+  const abrirCasillas = (si) => {
+    abiertas = si;
+    clearTimeout(recoger);
+    if (si) recoger = setTimeout(() => abrirCasillas(false), 5000);
+    raiz.querySelector(".i3-mas")?.toggleAttribute("hidden", !si);
+    const b = raiz.querySelector(".i3-mas-boton");
+    if (b) b.setAttribute("aria-expanded", String(si));
+  };
   // El reloj de la subasta lo lleva el servidor; aquí solo se cuenta hacia atrás desde la última foto.
   setInterval(() => {
     const r = raiz.querySelector(".i3-subasta time");
@@ -66,6 +77,7 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     d.addEventListener("cancel", (e) => e.preventDefault());
   }
   $(".i3-acciones").addEventListener("click", (e) => {
+    if (e.target.closest(".i3-mas-boton")) return abrirCasillas(!abiertas);
     const b = e.target.closest("button[data-accion]");
     if (!b) return;
     const datos = b.dataset.casilla ? { casilla: Number(b.dataset.casilla) } : b.dataset.monto ? { monto: Number(b.dataset.monto) } : {};
@@ -113,17 +125,21 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
       $('.i3-compra [data-r="comprar"]').textContent = `Comprar por ${dinero(compra.precio)}`;
       $(".i3-compra").showModal();
     }
-    const otras = [];
+    const otras = [], deCasilla = [];
     for (const a of posibles) {
       if (["tirar", "comprar", "no_comprar", "terminar_turno"].includes(a.accion) || (a.accion === "terminar_turno" && principal?.[0] === "terminar_turno")) continue;
       if (a.accion === "pujar") for (const m of (a.montos ?? []).map(Number).filter(Number.isFinite)) otras.push(`<button type="button" data-accion="pujar" data-monto="${m}">Ofrecer ${dinero(m)}</button>`);
-      else if (POR_CASILLA[a.accion]) for (const [c, m] of Object.entries(a.casillas ?? {}).filter(([c, m]) => DATOS[c] && Number.isFinite(m))) otras.push(`<button type="button" data-accion="${a.accion}" data-casilla="${c}">${POR_CASILLA[a.accion][0]} ${esc(nombreDe(DATOS[c]))} · ${POR_CASILLA[a.accion][1]} ${dinero(m)}</button>`);
+      else if (POR_CASILLA[a.accion]) for (const [c, m] of Object.entries(a.casillas ?? {}).filter(([c, m]) => DATOS[c] && Number.isFinite(m))) deCasilla.push(`<button type="button" data-accion="${a.accion}" data-casilla="${c}">${POR_CASILLA[a.accion][0]} ${esc(nombreDe(DATOS[c]))} · ${POR_CASILLA[a.accion][1]} ${dinero(m)}</button>`);
       else if (a.accion === "pagar_fianza") otras.push(`<button type="button" data-accion="pagar_fianza">Pagar fianza (${dinero(Number(a.monto) || 0)})</button>`);
       else if (a.accion === "pagar_deuda") otras.push(`<button type="button" data-accion="pagar_deuda">Pagar deuda (${dinero(Number(a.monto) || 0)})</button>`);
       else if (ETIQUETA[a.accion]) otras.push(`<button type="button" data-accion="${a.accion}">${ETIQUETA[a.accion]}</button>`);
     }
-    $(".i3-acciones").innerHTML = subasta(f) + otras.join("");
-    if (quieto) raiz.querySelectorAll(".i3-acciones button").forEach((x) => { x.disabled = true; });
+    // Si cambió la lista de construir/hipotecar, se muestra abierta unos segundos y luego se recoge.
+    const clave = deCasilla.join("");
+    if (clave !== claveCasillas) { claveCasillas = clave; abiertas = deCasilla.length > 0; clearTimeout(recoger); if (abiertas) recoger = setTimeout(() => abrirCasillas(false), 5000); }
+    const mas = deCasilla.length ? `<button type="button" class="i3-mas-boton" aria-expanded="${abiertas}">Más acciones (${deCasilla.length})</button><div class="i3-mas"${abiertas ? "" : " hidden"}>${deCasilla.join("")}</div>` : "";
+    $(".i3-acciones").innerHTML = subasta(f) + otras.join("") + mas;
+    if (quieto) raiz.querySelectorAll(".i3-acciones button[data-accion]").forEach((x) => { x.disabled = true; });
   }
 
   // subasta: qué calle se subasta, quién va ganando y cuánto falta para que cierre.
@@ -144,6 +160,9 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     if (clase) li.className = clase;
     $(".i3-registro").append(li);
     while ($(".i3-registro").children.length > 4) $(".i3-registro").firstElementChild.remove();
+    $(".i3-registro").classList.remove("quieto");
+    clearTimeout(apagarRegistro);
+    apagarRegistro = setTimeout(() => $(".i3-registro").classList.add("quieto"), 7000);
   }
   // terminar muestra quién ganó y la tabla final por patrimonio (regla 1.18); el reloj se detiene.
   function terminar(f) {
@@ -210,6 +229,8 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
       });
     },
     avisar: (texto) => anotar(texto),
+    // manejando esconde los botones mientras el jugador va a su casilla, para que vea la calle.
+    manejando: (si) => raiz.classList.toggle("manejando", si),
     // llegada muestra la tarjeta de la casilla donde paró el jugador y se queda hasta Listo o el próximo tiro.
     // Si salió el cuadro de compra o una carta, esos ya muestran la tarjeta y esta no se abre.
     llegada(i) {

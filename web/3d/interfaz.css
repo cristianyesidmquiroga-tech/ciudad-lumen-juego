@@ -48,6 +48,13 @@
 .i3-acciones { position: absolute; inset-inline-start: 50%; inset-block-end: 11.6rem; translate: -50% 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; max-inline-size: min(40rem, 92vw); }
 .i3-acciones button { padding: .45rem .8rem; border: 1px solid #ffffff55; border-radius: 999px; background: var(--panel); color: #fff; font: 600 .8rem/1.2 var(--f-texto); }
 .i3-acciones button:hover { background: #2a4170; }
+.i3-mas { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
+.i3-mas[hidden] { display: none; }
+.i3-acciones .i3-mas-boton { border-color: var(--oro-luz); color: var(--oro-luz); }
+.interfaz3d.manejando .i3-acciones { display: none; }
+.i3-registro { transition: opacity .8s ease; }
+.i3-registro.quieto { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .i3-registro { transition: none; } }
 .i3-subasta { flex-basis: 100%; display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; padding: .55rem .9rem; border: 2px solid var(--oro-luz); border-radius: 14px; background: var(--panel); color: #fff; font-size: .85rem; }
 .i3-subasta b { font: 700 .95rem/1.2 var(--f-ui); color: var(--oro-luz); }
 .i3-subasta span, .i3-subasta small { grid-column: 1; }

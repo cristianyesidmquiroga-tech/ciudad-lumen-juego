@@ -129,6 +129,7 @@ function alConducir(desde, hasta) {
   recorrido.iniciar(desde, hasta, Infinity);
   estado.interfaz.contador(SEGUNDOS_TURNO, () => { recorrido.piloto = true; });
   estado.interfaz.avisar("¡A manejar! Sigue la flecha amarilla hasta tu casilla.");
+  estado.interfaz.manejando(true);
 }
 
 // llegar: suena la casilla, como en el tablero 2D, y salen la compra o la carta que esperaban.
@@ -136,6 +137,7 @@ function llegar() {
   if (DATOS[estado.destino]) sonar(DATOS[estado.destino]);
   estado.casilla = estado.destino;
   estado.interfaz.contador(0);
+  estado.interfaz.manejando(false);
   estado.partida.llegue();
   estado.interfaz.llegada(estado.destino);
 }
