@@ -7,7 +7,7 @@ const VERSION = 2;
 const SALTO = 24;
 
 export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEventos, alConducir, alError, alCerrar }) {
-  let foto = null, empezo = false, conduciendo = false;
+  let foto = null, empezo = false, conduciendo = false, esperando = 0;
   let guardados = { eventos: [], foto: null };
 
   const red = conectar(await direccionServidor(), {
@@ -15,7 +15,8 @@ export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEve
       red.enviar("hola", { version: VERSION });
       red.enviar("crear_sala", { nombre });
     },
-    alMensaje(t, d) {
+    alMensaje(t, d, n) {
+      if (n && n === esperando && (t === "foto" || t === "error")) esperando = 0;
       if (t === "bienvenida") {
         red.enviar("elegir", { color });
         for (let k = 0; k < rivales; k++) red.enviar("agregar_maquina", { nivel: "normal" });
@@ -63,9 +64,18 @@ export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEve
     alConducir(desde, mov.casilla);
   }
 
+  // enviar devuelve false si no hay conexión; si salió, nada se ofrece hasta la respuesta.
+  function enviar(accion, datos = {}) {
+    const n = red.enviar("accion", { accion, ...datos });
+    if (n < 0) return false;
+    esperando = n;
+    return true;
+  }
+
   return {
-    tirar: () => red.enviar("accion", { accion: "tirar" }),
-    accion: (accion, datos) => red.enviar("accion", { accion, ...datos }),
+    tirar: () => enviar("tirar"),
+    accion: enviar,
+    ocupado: () => esperando !== 0,
     // llegue suelta lo que esperaba: primero los eventos y luego la foto.
     llegue() {
       conduciendo = false;
