@@ -18,19 +18,15 @@
 <div class="capa"></div>
 <span class="velocidad" id="velocidad" hidden>0 km/h</span>
 <button type="button" class="al-frente" id="al-frente" hidden>Mirar al frente</button>
+<p class="aviso-pie" id="aviso-pie" role="status" hidden>Camina con W y S (o ▲ ▼), gira con A y D (◀ ▶) y arrastra para mirar. Acércate a un vehículo para subirte.</p>
+<button type="button" class="subir" id="subir" hidden>Subirse</button>
+<div class="fundido" id="fundido" aria-hidden="true"></div>
 
 <form class="panel" id="elegir" aria-labelledby="t-elegir" novalidate>
   <h1 id="t-elegir">Ciudad Lumen 3D</h1>
-  <p>Tira los dados y maneja hasta tu casilla. Si en 20 segundos no llegas, tu ficha sigue sola.</p>
+  <p>Empiezas a pie junto a la Salida: camina hasta el vehículo que quieras y súbete. Cuando todos estén en la línea de salida, se tiran los dados por turnos y manejas hasta tu casilla (si en 20 segundos no llegas, sigue sola).</p>
   <label for="nombre">Tu nombre</label>
   <input id="nombre" name="nombre" maxlength="16" autocomplete="off" spellcheck="false" required>
-  <fieldset class="fichas">
-    <legend>Tu ficha</legend>
-    <label><input type="radio" name="ficha" value="hipercarro" checked> Hipercarro de pista</label>
-    <label><input type="radio" name="ficha" value="deportivo"> Carro deportivo</label>
-    <label><input type="radio" name="ficha" value="moto"> Moto deportiva</label>
-    <label><input type="radio" name="ficha" value="carro"> Carro de fórmula</label>
-  </fieldset>
   <label for="rivales">Máquinas rivales</label>
   <select id="rivales" name="rivales">
     <option value="1">1</option>
@@ -48,7 +44,7 @@
   <button type="submit" disabled>Cargando vehículos…</button>
   <button type="button" class="secundario" id="cambiar" hidden>Cambiar lo que elegí</button>
   <p class="otra-version"><a href="tablero.html">Prefiero el tablero 2D</a></p>
-  <p class="ayuda">Teclado: W o flecha arriba acelera, S frena, A y D giran, Q y E giran la vista. En el celular, los botones de los lados. Arrastra la pantalla para mirar alrededor (a los lados, arriba y abajo); la vista se queda ahí hasta que tocas Mirar al frente, la R o das doble toque.</p>
+  <p class="ayuda">Teclado: a pie, W y S caminan y A y D giran; Enter o Espacio te suben al vehículo. Manejando, W o flecha arriba acelera, S frena, A y D giran, Q y E giran la vista. En el celular, los botones de los lados. Arrastra la pantalla para mirar alrededor (a los lados, arriba y abajo); la vista se queda ahí hasta que tocas Mirar al frente, la R o das doble toque.</p>
   <p class="ayuda">Vehículos: Hypercar, GT Race Supercar, Formula Racer y Sport Motorcycle, de <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener noreferrer">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, con colores cambiados.</p>
 </form>
 
