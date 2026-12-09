@@ -104,6 +104,8 @@ html, body {
 .error:empty { display: none; }
 .ayuda { font-size: 0.85rem; opacity: 0.8; }
 .ayuda a { color: var(--oro); }
+.otra-version { margin: 0; text-align: center; font-weight: 700; }
+.otra-version a { color: var(--oro); text-underline-offset: 3px; }
 
 .velocidad {
   position: fixed;
