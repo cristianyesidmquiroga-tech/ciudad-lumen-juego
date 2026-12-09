@@ -25,8 +25,15 @@ server {
         return 200 "ok";
     }
 
-    location ~* \.(webp|css|js)$ {
+    location ~* \.webp$ {
         expires 1h;
+        try_files $uri =404;
+    }
+
+    # JS y CSS se revalidan siempre (ETag): los módulos del 3D se importan entre sí y, si el navegador
+    # mezcla uno viejo con otros nuevos después de un despliegue, el juego falla.
+    location ~* \.(css|js)$ {
+        expires -1;
         try_files $uri =404;
     }
 
