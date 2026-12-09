@@ -43,7 +43,7 @@ export function crearOtros(escena) {
         v.colocar(sobreCalle(jug.posicion, j), puntoCasilla(jug.posicion).dir);
         piloto(v, jug.color, (jug.puesto ?? j) + 1);
         escena.add(v.grupo);
-        autos.set(j, { v, casilla: jug.posicion, cola: [], color: jug.color, base: v.grupo.position.clone(), desvio: 0 });
+        autos.set(j, { v, casilla: jug.posicion, cola: [], color: jug.color, nombre: jug.nombre, base: v.grupo.position.clone(), desvio: 0 });
         return;
       }
       const a = autos.get(j);
@@ -110,7 +110,7 @@ export function crearOtros(escena) {
   const ocupa = (x, z) => [...autos.values()].some(({ v }) => Math.hypot(v.grupo.position.x - x, v.grupo.position.z - z) < RADIO);
 
   // posiciones da dónde va cada rival, para el mapa.
-  const posiciones = () => [...autos.values()].map(({ v, color }) => ({ x: v.grupo.position.x, z: v.grupo.position.z, color }));
+  const posiciones = () => [...autos.values()].map(({ v, color, nombre, cola }) => ({ x: v.grupo.position.x, z: v.grupo.position.z, rumbo: v.rumbo, color, nombre, moviendo: cola.length > 0 }));
 
   return { actualizar, mover, posiciones, ocupa, asignar: (porPuesto) => { tipos = porPuesto; } };
 }

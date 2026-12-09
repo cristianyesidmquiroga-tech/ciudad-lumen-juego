@@ -26,11 +26,12 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     </div>
     <dialog class="i3-dialogo i3-compra" aria-labelledby="i3-compra-t"><div class="i3-impreso"></div><h2 id="i3-compra-t"></h2>
       <div class="i3-botones"><button type="button" class="i3-sec" data-r="no_comprar">Saltar</button><button type="button" class="i3-pri" data-r="comprar"></button></div></dialog>
+    <dialog class="i3-llegada" aria-labelledby="i3-llegada-t"><h2 id="i3-llegada-t"></h2><div class="i3-impreso"></div><p class="i3-llegada-nota"></p><button type="button" class="i3-pri" data-r="listo">Listo</button></dialog>
     <dialog class="i3-dialogo i3-carta" aria-labelledby="i3-carta-t"><h2 id="i3-carta-t" class="i3-oculto"></h2><div class="i3-impreso"></div><button type="button" class="i3-pri" data-r="ok">OK</button></dialog>
     <dialog class="i3-dialogo i3-final" aria-labelledby="i3-final-t"><h2 id="i3-final-t"></h2><ol class="i3-tabla" aria-label="Tabla final por patrimonio"></ol><button type="button" class="i3-pri" data-r="otra">Jugar otra partida</button></dialog>
     <dialog class="i3-dialogo i3-corte" aria-labelledby="i3-corte-t" aria-describedby="i3-corte-p"><h2 id="i3-corte-t"></h2><p id="i3-corte-p">Esta partida ya no se puede seguir. Empieza otra cuando quieras.</p><button type="button" class="i3-pri" data-r="otra">Volver a jugar</button></dialog>`);
   const $ = (s) => raiz.querySelector(s);
-  let foto = null, reloj = null, cuenta = null, motivoFin = "", finSubasta = 0;
+  let foto = null, reloj = null, cuenta = null, motivoFin = "", finSubasta = 0, ultimoArriendo = null;
   // El reloj de la subasta lo lleva el servidor; aquí solo se cuenta hacia atrás desde la última foto.
   setInterval(() => {
     const r = raiz.querySelector(".i3-subasta time");
@@ -39,6 +40,7 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
 
   // pedir apaga todos los botones; si no hubo conexión, avisa y los vuelve a ofrecer.
   function pedir(enviar) {
+    $(".i3-llegada").close();
     raiz.querySelectorAll(".i3-tirar, .i3-acciones button").forEach((x) => { x.disabled = true; });
     if (enviar?.() !== false) return;
     anotar("No hay conexión con el servidor.", "menos");
@@ -57,6 +59,7 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     pedir(() => alAccion?.(r, {}));
   });
   $(".i3-carta [data-r]").addEventListener("click", () => $(".i3-carta").close());
+  $(".i3-llegada [data-r]").addEventListener("click", () => $(".i3-llegada").close());
   // La final y el corte no se cierran con Escape: ya no hay partida que seguir.
   for (const d of raiz.querySelectorAll(".i3-final, .i3-corte")) {
     d.querySelector("[data-r]").addEventListener("click", () => location.reload());
@@ -105,7 +108,7 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     const compra = tiene("comprar");
     if (compra && !quieto && DATOS[compra.casilla] && !$(".i3-compra").open) {
       const d = DATOS[compra.casilla];
-      $(".i3-compra .i3-impreso").innerHTML = d.tipo === "calle" ? escritura(d.k) : metro(d.nombre);
+      $(".i3-compra .i3-impreso").innerHTML = d.tipo === "calle" ? escritura({ ...d.k, casas: 0 }) : metro(d.nombre);
       $("#i3-compra-t").textContent = `¿Comprar ${nombreDe(d)}?`;
       $('.i3-compra [data-r="comprar"]').textContent = `Comprar por ${dinero(compra.precio)}`;
       $(".i3-compra").showModal();
@@ -191,6 +194,8 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
         if (e.tipo === "carta") sonar(e.mazo === "caja_vecinal" ? "caja" : "sorpresa");
         const yo = e.jugador === foto?.yo;
         if (e.tipo === "fin") motivoFin = e.motivo ?? "";
+        if (e.tipo === "arriendo" && yo) ultimoArriendo = { monto: e.monto, a: e.a };
+        if (e.tipo === "dados" && yo) ultimoArriendo = null;
         if (e.tipo === "dados") total(String(e.dados[0] + e.dados[1]));
         if (["compra", "arriendo", "pago"].includes(e.tipo) && yo) total(`-${dinero(e.monto)}`, "menos");
         if (["salida", "cobro"].includes(e.tipo) && yo) total(`+${dinero(e.monto)}`, "mas");
@@ -205,6 +210,32 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
       });
     },
     avisar: (texto) => anotar(texto),
+    // llegada muestra la tarjeta de la casilla donde paró el jugador y se queda hasta Listo o el próximo tiro.
+    // Si salió el cuadro de compra o una carta, esos ya muestran la tarjeta y esta no se abre.
+    llegada(i) {
+      const d = DATOS[i];
+      if (!d || !foto || $(".i3-compra").open || $(".i3-carta").open || $(".i3-final").open) return;
+      if (d.tipo === "sorpresa" || d.tipo === "caja") return;
+      let impreso = "", nota = "";
+      if (d.tipo === "calle" || d.tipo === "metro") {
+        const nivel = Number(foto.niveles?.[i] ?? 0), dueno = foto.duenos?.[i], hip = (foto.hipotecadas ?? []).includes(i);
+        impreso = d.tipo === "calle" ? escritura({ ...d.k, casas: nivel }) : metro(d.nombre);
+        if (dueno === undefined) nota = "Está a la venta, pero no te alcanzó para comprarla.";
+        else if (dueno === foto.yo) nota = hip ? "Es tuya y está hipotecada." : "Es tuya: aquí no pagas nada.";
+        else {
+          const quien = esc(foto.jugadores[dueno]?.nombre ?? "otro jugador");
+          nota = hip ? `Es de ${quien}, pero está hipotecada: no cobra arriendo.`
+            : ultimoArriendo ? `Es de ${quien}. Le pagaste ${dinero(ultimoArriendo.monto)} de arriendo.` : `Es de ${quien}.`;
+        }
+      } else {
+        impreso = `<div class="i3-esquina" style="--c:${d.color}"><b>${esc(d.nombre)}</b><span>${esc(d.nota ?? "")}</span></div>`;
+        nota = esc(d.texto ?? "");
+      }
+      $("#i3-llegada-t").textContent = `Llegaste a ${nombreDe(d)}`;
+      $(".i3-llegada .i3-impreso").innerHTML = impreso;
+      $(".i3-llegada-nota").innerHTML = nota;
+      if (!$(".i3-llegada").open) $(".i3-llegada").show();
+    },
     // repintar vuelve a ofrecer los botones de la última foto, por ejemplo tras un error del servidor.
     repintar() { if (foto) pintarAcciones(foto); },
     // Tope de tiempo para llegar manejando a la casilla. Llama alAgotar cuando llega a cero.

@@ -16,6 +16,7 @@ import { DATOS, sonar } from "../js/mesa.js";
 import { crearAPie, NOMBRES } from "./a-pie.js";
 import { crearCielo, HORIZONTE, SOL } from "./cielo.js";
 import { crearMotor } from "./motor.js";
+import { dibujarMapa } from "./mapa.js";
 import { colorLibre, fichaLibre, cuantosListos, soyAnfitrion, pintarPuestos, rivalesDe, enlaceInvitacion, TIPO_DE_FICHA } from "./sala-espera.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
@@ -136,6 +137,7 @@ function llegar() {
   estado.casilla = estado.destino;
   estado.interfaz.contador(0);
   estado.partida.llegue();
+  estado.interfaz.llegada(estado.destino);
 }
 
 // alLlegarALaSalida: la primera foto pone a todos en la línea de salida con su plata; se quita la escena a pie.
@@ -182,6 +184,30 @@ function cuadroAPie(dt) {
 // enCalleLibre: la calle sin los vehículos de los rivales; el jugador choca con ellos en vez de atravesarlos.
 const enCalleLibre = (x, z) => enCalle(x, z) && !otros.ocupa(x, z);
 
+// minimapa: el mismo GPS en una esquina de la pantalla (sirve también en la moto y el fórmula, que no tienen
+// pantalla de mapa) y aviso cuando un rival pasa por el lado.
+const lienzoMapa = $("#minimapa"), pincel = lienzoMapa.getContext("2d"), cerca = new Set();
+let esperaMapa = 0;
+function minimapa(dt, datos) {
+  lienzoMapa.hidden = false;
+  for (const o of datos.otros) {
+    const d = Math.hypot(o.x - datos.yo.x, o.z - datos.yo.z);
+    if (d < 3.5 && o.moviendo && !cerca.has(o.nombre)) {
+      cerca.add(o.nombre);
+      estado.interfaz.avisar(`${o.nombre} te pasa por el lado`);
+    } else if (d > 7) cerca.delete(o.nombre);
+  }
+  esperaMapa -= dt;
+  if (esperaMapa > 0) return;
+  esperaMapa = 1 / 12;
+  const { width: w, height: h } = lienzoMapa;
+  pincel.clearRect(0, 0, w, h);
+  pincel.save();
+  pincel.beginPath(); pincel.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2); pincel.clip();
+  dibujarMapa(pincel, [0, 0, w, h], 1, datos);
+  pincel.restore();
+}
+
 function cuadro(tiempo) {
   reloj.update(tiempo);
   const dt = Math.min(reloj.getDelta(), 0.05);
@@ -200,7 +226,9 @@ function cuadro(tiempo) {
     motor.actualizar(kmh, (entrada.acelerar ?? 0) > 0);
     $("#velocidad").textContent = `${Math.round(kmh)} km/h`;
     const p = v.grupo.position;
-    pantalla.actualizar(dt, kmh, Math.abs(v.velocidad) / 11, { yo: { x: p.x, z: p.z, rumbo: v.rumbo }, otros: otros.posiciones(), destino: recorrido.activo ? estado.destino : null, tiempo: tiempo / 1000 });
+    const datosMapa = { yo: { x: p.x, z: p.z, rumbo: v.rumbo }, otros: otros.posiciones(), destino: recorrido.activo ? estado.destino : null, tiempo: tiempo / 1000 };
+    pantalla.actualizar(dt, kmh, Math.abs(v.velocidad) / 11, datosMapa);
+    minimapa(dt, datosMapa);
     retrovisor.actualizar();
     if (!menosMovimiento.matches) {
       camara.fov = 72 + Math.min(12, Math.abs(v.velocidad) * 1.2);
@@ -344,7 +372,7 @@ function volverAlInicio(texto) {
   motor.parar();
   estado.aPie?.limpiar();
   Object.assign(estado, { aPie: null, fase: "inicio", enSala: false, sala: null, cercano: null, intentos: [] });
-  $("#subir").hidden = $("#aviso-pie").hidden = $("#mandos").hidden = $("#sala").hidden = $("#listos").hidden = true;
+  $("#subir").hidden = $("#aviso-pie").hidden = $("#mandos").hidden = $("#sala").hidden = $("#listos").hidden = $("#minimapa").hidden = true;
   $("#empezar").dataset.enviado = "";
   $("#elegir").hidden = false;
   $(".capa").hidden = false;
