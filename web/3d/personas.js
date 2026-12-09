@@ -37,7 +37,11 @@ function brazo(cuerpo, lado, camisa, piel) {
   pieza(codo, .06, .11, .065, piel, 0, -.055, 0);
   pieza(codo, .065, .055, .06, piel, 0, -.135, .005);
   pieza(codo, .02, .035, .02, piel, -lado * .03, -.12, .025);
-  return { hombro, codo };
+  // mano: centro de la mano, para llevarla al volante o al manubrio.
+  const mano = new THREE.Object3D();
+  mano.position.set(0, -.135, .005);
+  codo.add(mano);
+  return { hombro, codo, mano };
 }
 
 // pierna: cadera → muslo → rodilla → canilla → zapato que apunta al frente (-Z).
@@ -120,12 +124,51 @@ const POSTURAS = {
   moto: [-.38, 1.05, -1.6, .95, -.45, .35],
 };
 
+// cajaLocal mide un objeto en el marco del vehículo (frente a -Z), sin importar hacia dónde mire en la ciudad.
+function cajaLocal(objeto, ref) {
+  const caja = new THREE.Box3(), inversa = ref.matrixWorld.clone().invert(), m = new THREE.Matrix4();
+  objeto.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.computeBoundingBox();
+    caja.union(o.geometry.boundingBox.clone().applyMatrix4(m.multiplyMatrices(inversa, o.matrixWorld)));
+  });
+  return caja;
+}
+
+// agarres: dónde van las manos, en el marco del vehículo. En los carros, a los lados del volante;
+// en la moto, en las puntas del manubrio, arriba y atrás de la horquilla.
+function agarres(v) {
+  const caja = cajaLocal(v.volante, v.grupo), centro = caja.getCenter(new THREE.Vector3()), tam = caja.getSize(new THREE.Vector3());
+  if (v.tipo === "moto") return [-1, 1].map((s) => new THREE.Vector3(centro.x + s * tam.x * .46, caja.max.y - .01, caja.max.z - .015));
+  return [-1, 1].map((s) => new THREE.Vector3(centro.x + s * tam.x * .42, centro.y + tam.y * .08, centro.z));
+}
+
+// alcanzar dobla hombro y codo (IK por descenso cíclico) para que la mano quede en el punto (en coordenadas del mundo).
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _j = new THREE.Vector3(), _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qj = new THREE.Quaternion();
+function alcanzar(brazo, punto, raiz) {
+  for (let vuelta = 0; vuelta < 14; vuelta++) {
+    for (const junta of [brazo.codo, brazo.hombro]) {
+      raiz.updateMatrixWorld(true);
+      junta.getWorldPosition(_j);
+      _a.copy(brazo.mano.getWorldPosition(_a)).sub(_j).normalize();
+      _b.copy(punto).sub(_j).normalize();
+      _q.setFromUnitVectors(_a, _b);
+      junta.getWorldQuaternion(_qj);
+      junta.parent.getWorldQuaternion(_qp);
+      junta.quaternion.copy(_qp.invert().multiply(_q.multiply(_qj)));
+    }
+  }
+  raiz.updateMatrixWorld(true);
+}
+
 // piloto sienta a una persona en el vehículo v con la postura de ese vehículo y los ojos donde el vehículo
 // tiene la vista (v.ojo). Queda dentro de la cabina, que se inclina con la moto en las curvas.
 // Tamaño de cada piloto para que quepa en su cabina sin salirse por el techo, las puertas ni el piso.
 const TAMANO = { hipercarro: .6, deportivo: .62, carro: .47, moto: .6 };
 // HUNDIR baja al piloto bajo la línea de la vista: en el fórmula solo asoman el casco y los hombros.
 const HUNDIR = { carro: .06 };
+// ADELANTE acerca al piloto de la moto al tanque, para que llegue al manubrio sin estirarse de más.
+const ADELANTE = { moto: .05 };
 
 // casco: en el fórmula y la moto la cabeza va con casco del color del jugador y visor oscuro.
 function casco(cabeza, color) {
@@ -146,6 +189,14 @@ export function piloto(v, camisa, semilla = 0, escala = TAMANO[v.tipo] ?? .6) {
   const ojo = p.getObjectByName("ojo").getWorldPosition(new THREE.Vector3());
   p.position.copy(v.ojo).sub(ojo);
   p.position.y -= HUNDIR[v.tipo] ?? 0;
+  p.position.z -= ADELANTE[v.tipo] ?? 0;
   v.cabina.add(p);
+  // Las manos van al volante o al manubrio: cada brazo se dobla hasta su lado del agarre.
+  if (v.volante) {
+    v.grupo.updateMatrixWorld(true);
+    const [izq, der] = agarres(v).map((a) => v.grupo.localToWorld(a));
+    alcanzar(u.brazos[0], izq, v.grupo);
+    alcanzar(u.brazos[1], der, v.grupo);
+  }
   return p;
 }
