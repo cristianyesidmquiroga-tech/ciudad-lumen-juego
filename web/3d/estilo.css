@@ -134,6 +134,9 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 .velocidad[hidden] { display: none; }
+.minimapa { position: fixed; inset: 5rem .8rem auto auto; inline-size: 150px; block-size: 150px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .8); box-shadow: 0 6px 18px #0006; pointer-events: none; }
+.minimapa[hidden] { display: none; }
+@media (width < 700px), (orientation: portrait) { .minimapa { inset: 9.6rem .5rem auto auto; inline-size: 104px; block-size: 104px; } }
 
 /* Aparece solo cuando la vista está girada; arriba al centro para no tapar el dial ni los mandos. */
 .al-frente {

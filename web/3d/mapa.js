@@ -33,10 +33,22 @@ export function dibujarMapa(g, [x, y, w, h], aspecto, { yo, otros = [], destino 
       g.strokeRect(centro.x - m - 0.6, centro.z - m - 0.6, 2 * m + 1.2, 2 * m + 1.2);
     }
   });
-  g.lineWidth = 0.35; g.strokeStyle = "#fff";
+  // Rivales: una flecha de su color hacia donde van; si se mueven o están cerca, un aro que late.
   for (const o of otros) {
-    g.fillStyle = o.color;
-    g.beginPath(); g.arc(o.x, o.z, 1.1, 0, Math.PI * 2); g.fill(); g.stroke();
+    const cerca = Math.hypot(o.x - yo.x, o.z - yo.z) < 10;
+    if (o.moviendo || cerca) {
+      const pulso = 1.8 + (Math.sin(tiempo * 7) + 1) * .9;
+      g.strokeStyle = o.color; g.lineWidth = .5; g.globalAlpha = .8;
+      g.beginPath(); g.arc(o.x, o.z, pulso, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = 1;
+    }
+    g.save();
+    g.translate(o.x, o.z);
+    g.rotate(-(o.rumbo ?? 0));
+    g.fillStyle = o.color; g.strokeStyle = "#fff"; g.lineWidth = .4;
+    g.beginPath(); g.moveTo(0, -1.9); g.lineTo(1.3, 1.2); g.lineTo(0, .5); g.lineTo(-1.3, 1.2); g.closePath();
+    g.fill(); g.stroke();
+    g.restore();
   }
   g.translate(yo.x, yo.z);
   g.rotate(-yo.rumbo);

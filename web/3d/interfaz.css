@@ -64,6 +64,15 @@
 .i3-pri { border: 0; background: linear-gradient(180deg, #2a4170, var(--azul)); color: #fff; }
 .i3-sec { border: 1.5px solid #d6deeb; background: #fff; color: var(--azul); }
 .i3-carta .i3-pri { margin-block-start: 1rem; min-inline-size: 7rem; }
+/* Tarjeta al llegar: no es modal (se puede seguir mirando la ciudad) y queda a la izquierda hasta Listo. */
+.i3-llegada { position: fixed; inset: 5.2rem auto auto 1rem; margin: 0; z-index: 3; inline-size: min(17rem, 80vw); padding: 1rem; border: 0; border-radius: 16px; background: rgb(255 255 255 / .95); color: #121a2b; text-align: center; box-shadow: 0 10px 30px #0005; }
+.i3-llegada h2 { margin: 0 0 .6rem; font: 700 1.05rem/1.2 var(--f-ui); color: var(--azul); }
+.i3-llegada .i3-impreso { inline-size: min(200px, 60vw); }
+.i3-llegada-nota { margin: .7rem 0; font-weight: 600; text-wrap: pretty; }
+.i3-llegada .i3-pri { min-inline-size: 7rem; }
+.i3-esquina { display: grid; gap: .3rem; padding: 1.2rem .8rem; border-radius: 12px; background: var(--c); color: #fff; }
+.i3-esquina b { font: 800 1.3rem/1.1 var(--f-ui); }
+@media (width < 700px), (orientation: portrait) { .i3-llegada { inset: auto auto 12rem .5rem; inline-size: min(15rem, 70vw); } .i3-llegada .i3-impreso { inline-size: 140px; } }
 .i3-final, .i3-corte { inline-size: min(24rem, 92vw); }
 .i3-corte p { margin: 0 0 1.2rem; color: #3a4660; text-wrap: pretty; }
 .i3-tabla { margin: 0 0 1.2rem; padding: 0; list-style: none; counter-reset: puesto; display: grid; gap: .35rem; text-align: start; }
