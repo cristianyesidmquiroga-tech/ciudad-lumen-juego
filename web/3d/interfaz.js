@@ -23,9 +23,10 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     </div>
     <dialog class="i3-dialogo i3-compra" aria-labelledby="i3-compra-t"><div class="i3-impreso"></div><h2 id="i3-compra-t"></h2>
       <div class="i3-botones"><button type="button" class="i3-sec" data-r="no_comprar">Saltar</button><button type="button" class="i3-pri" data-r="comprar"></button></div></dialog>
-    <dialog class="i3-dialogo i3-carta" aria-labelledby="i3-carta-t"><h2 id="i3-carta-t" class="i3-oculto"></h2><div class="i3-impreso"></div><button type="button" class="i3-pri" data-r="ok">OK</button></dialog>`);
+    <dialog class="i3-dialogo i3-carta" aria-labelledby="i3-carta-t"><h2 id="i3-carta-t" class="i3-oculto"></h2><div class="i3-impreso"></div><button type="button" class="i3-pri" data-r="ok">OK</button></dialog>
+    <dialog class="i3-dialogo i3-final" aria-labelledby="i3-final-t"><h2 id="i3-final-t"></h2><ol class="i3-tabla" aria-label="Tabla final por patrimonio"></ol><button type="button" class="i3-pri" data-r="otra">Jugar otra partida</button></dialog>`);
   const $ = (s) => raiz.querySelector(s);
-  let foto = null, reloj = null, cuenta = null;
+  let foto = null, reloj = null, cuenta = null, motivoFin = "";
 
   // pedir apaga todos los botones; si no hubo conexión, avisa y los vuelve a ofrecer.
   function pedir(enviar) {
@@ -47,6 +48,9 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     pedir(() => alAccion?.(r, {}));
   });
   $(".i3-carta [data-r]").addEventListener("click", () => $(".i3-carta").close());
+  $(".i3-final [data-r]").addEventListener("click", () => location.reload());
+  // La final no se cierra con Escape: ya no hay partida detrás.
+  $(".i3-final").addEventListener("cancel", (e) => e.preventDefault());
   $(".i3-acciones").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-accion]");
     if (!b) return;
@@ -70,7 +74,7 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     const b = $(".i3-tirar");
     const principal = tiene("tirar") ? ["tirar", "Tirar"] : tiene("terminar_turno") ? ["terminar_turno", "Terminar"] : null;
     b.dataset.accion = principal?.[0] ?? "";
-    b.textContent = principal?.[1] ?? (f.turno === f.yo ? "Espera" : "Turno de otro");
+    b.textContent = principal?.[1] ?? (f.fase === "terminada" ? "Terminó" : f.turno === f.yo ? "Espera" : "Turno de otro");
     b.disabled = !principal || quieto;
     const compra = tiene("comprar");
     if (compra && !quieto && DATOS[compra.casilla] && !$(".i3-compra").open) {
@@ -101,6 +105,22 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     $(".i3-registro").append(li);
     while ($(".i3-registro").children.length > 4) $(".i3-registro").firstElementChild.remove();
   }
+  // terminar muestra quién ganó y la tabla final por patrimonio (regla 1.18); el reloj se detiene.
+  function terminar(f) {
+    if ($(".i3-final").open) return;
+    clearInterval(reloj);
+    clearInterval(cuenta);
+    $(".i3-contador").hidden = true;
+    const g = f.jugadores[f.ganador], yo = f.jugadores[f.yo];
+    const porPatrimonio = motivoFin === "patrimonio" ? " por tener más patrimonio" : "";
+    const perdiste = yo?.quebrado ? "Quebraste. " : "Perdiste. ";
+    $("#i3-final-t").textContent = !g ? "La partida terminó." : f.ganador === f.yo ? `¡Ganaste la partida${porPatrimonio}!` : `${perdiste}${g.nombre} ganó la partida${porPatrimonio}.`;
+    const valor = (j) => Number(j.patrimonio ?? j.efectivo) || 0;
+    const orden = f.jugadores.map((j, n) => ({ j, n })).sort((a, b) => (b.n === f.ganador) - (a.n === f.ganador) || valor(b.j) - valor(a.j));
+    $(".i3-tabla").innerHTML = orden.map(({ j, n }) => `<li${n === f.yo ? ' class="yo"' : ""}><b>${esc(j.nombre)}${n === f.yo ? " (tú)" : ""}</b><span>${j.quebrado ? "Quebró" : dinero(valor(j))}</span></li>`).join("");
+    raiz.querySelectorAll(".i3-compra, .i3-carta").forEach((d) => d.open && d.close());
+    $(".i3-final").showModal();
+  }
   const total = (texto, clase = "") => { const t = $(".i3-total"); t.textContent = texto; t.className = `i3-total ${clase}`; };
 
   return {
@@ -110,11 +130,14 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
       reloj ??= arrancarReloj(Date.now());
       pintarJugadores(f);
       pintarAcciones(f);
+      if (f.fase === "terminada") terminar(f);
     },
+    terminada: () => foto?.fase === "terminada",
     // Lo que pasó, para el registro y el dial.
     eventos(lista) {
       lista.forEach((e, k) => {
         const yo = e.jugador === foto?.yo;
+        if (e.tipo === "fin") motivoFin = e.motivo ?? "";
         if (e.tipo === "dados") total(String(e.dados[0] + e.dados[1]));
         if (["compra", "arriendo", "pago"].includes(e.tipo) && yo) total(`-${dinero(e.monto)}`, "menos");
         if (["salida", "cobro"].includes(e.tipo) && yo) total(`+${dinero(e.monto)}`, "mas");
