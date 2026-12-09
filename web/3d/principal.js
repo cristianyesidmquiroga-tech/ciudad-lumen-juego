@@ -164,15 +164,18 @@ function cuadroAPie(dt) {
   sol.target.position.copy(p);
 }
 
+// enCalleLibre: la calle sin los vehículos de los rivales; el jugador choca con ellos en vez de atravesarlos.
+const enCalleLibre = (x, z) => enCalle(x, z) && !otros.ocupa(x, z);
+
 function cuadro(tiempo) {
   reloj.update(tiempo);
   const dt = Math.min(reloj.getDelta(), 0.05);
-  otros.mover(dt);
+  otros.mover(dt, estado.vehiculo ? { x: estado.vehiculo.grupo.position.x, z: estado.vehiculo.grupo.position.z } : null);
   if (estado.aPie && !estado.vehiculo) cuadroAPie(dt);
   const v = estado.vehiculo;
   if (v) {
     const entrada = !recorrido.activo ? { detener: 1 } : recorrido.piloto ? recorrido.pilotar(v) : controles.leer();
-    v.actualizar(dt, entrada, enCalle);
+    v.actualizar(dt, entrada, enCalleLibre);
     const vista = controles.mirar(dt), suave = Math.min(1, 10 * dt);
     camara.rotation.y += (vista.giro - camara.rotation.y) * suave;
     camara.rotation.x += (v.mirada + vista.alto - camara.rotation.x) * suave;
