@@ -2,6 +2,7 @@ import * as THREE from "./three.js";
 import { crearVehiculo } from "./vehiculos.js";
 import { puntoCasilla, CASILLAS, enCalle } from "./ciudad.js";
 import { piloto } from "./personas.js";
+import { TIPO_DE_FICHA } from "./sala-espera.js";
 
 // Los demás jugadores manejan solos por la calle hasta la casilla que dice la foto, cada uno en su carril.
 // Nunca atraviesan al jugador: si lo tienen adelante se corren al otro lado de la calle y, si no caben, frenan.
@@ -37,7 +38,8 @@ export function crearOtros(escena) {
       if (j === foto.yo) return;
       if (jug.quebrado) return autos.has(j) && quitar(j);
       if (!autos.has(j)) {
-        const v = crearVehiculo(tipos.get(jug.puesto) ?? RIVALES[j % RIVALES.length], jug.color);
+        // El vehículo sale de lo que tomó a pie (contra máquinas) o de su ficha (entre varias personas).
+        const v = crearVehiculo(tipos.get(jug.puesto) ?? TIPO_DE_FICHA[jug.ficha] ?? RIVALES[j % RIVALES.length], jug.color);
         v.colocar(sobreCalle(jug.posicion, j), puntoCasilla(jug.posicion).dir);
         piloto(v, jug.color, (jug.puesto ?? j) + 1);
         escena.add(v.grupo);

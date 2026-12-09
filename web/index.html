@@ -22,13 +22,42 @@
 <button type="button" class="subir" id="subir" hidden>Subirse</button>
 <div class="fundido" id="fundido" aria-hidden="true"></div>
 
+<section class="panel" id="sala" aria-labelledby="t-sala" hidden>
+  <h2 id="t-sala">Sala de espera</h2>
+  <p class="etiqueta-codigo">Código de la sala</p>
+  <output class="codigo" id="codigo-sala" aria-live="polite">······</output>
+  <p class="ayuda">Tus amigos abren esta misma página en su celular o computador (en la misma wifi o desde otra casa), eligen <b>Unirme con código</b> y escriben el código. O mándales el enlace.</p>
+  <button type="button" class="secundario" id="copiar-enlace">Copiar enlace para invitar</button>
+  <ul class="puestos" id="puestos" aria-label="Quién está en la sala"></ul>
+  <div class="ventajas" id="ventajas-sala" hidden></div>
+  <p class="error" id="error-sala" role="alert"></p>
+  <button type="button" class="principal" id="ir-vehiculo">Ir por mi vehículo</button>
+</section>
+
+<div class="listos" id="listos" role="status" hidden>
+  <p id="listos-texto"></p>
+  <button type="button" class="principal" id="empezar" hidden disabled>Empezar partida</button>
+</div>
+
 <form class="panel" id="elegir" aria-labelledby="t-elegir" novalidate>
   <h1 id="t-elegir">Ciudad Lumen 3D</h1>
   <p>Empiezas a pie junto a la Salida: camina hasta el vehículo que quieras y súbete. Cuando todos estén en la línea de salida, se tiran los dados por turnos y manejas hasta tu casilla (si en 20 segundos no llegas, sigue sola).</p>
   <label for="nombre">Tu nombre</label>
   <input id="nombre" name="nombre" maxlength="16" autocomplete="off" spellcheck="false" required>
+  <fieldset class="modos">
+    <legend>Cómo quieres jugar</legend>
+    <label><input type="radio" name="modo" value="maquinas" checked> Contra máquinas</label>
+    <label><input type="radio" name="modo" value="crear"> Crear sala con amigos</label>
+    <label><input type="radio" name="modo" value="unirse"> Unirme con código</label>
+  </fieldset>
+  <div class="solo-unirse" hidden>
+    <label for="codigo">Código de la sala</label>
+    <input id="codigo" name="codigo" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters" inputmode="text" placeholder="K7M2QX">
+  </div>
+  <div class="solo-maquinas">
   <label for="rivales">Máquinas rivales</label>
   <select id="rivales" name="rivales">
+    <option value="0" hidden>Ninguna</option>
     <option value="1">1</option>
     <option value="2" selected>2</option>
     <option value="3">3</option>
@@ -39,6 +68,7 @@
     <option value="normal" selected>Normal</option>
     <option value="dificil">Difícil</option>
   </select>
+  </div>
   <div class="ventajas" id="ventajas" tabindex="-1" hidden></div>
   <p class="error" id="error-inicio" role="alert"></p>
   <button type="submit" disabled>Cargando vehículos…</button>

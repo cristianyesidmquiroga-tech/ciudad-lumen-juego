@@ -12,6 +12,8 @@ const ESCALA = .9, OJO = .57, PASO = 1.8, GIRO = 2.4, CERCA = 1.2, SUBIR = 1.1, 
 
 // Puestos de los vehículos: [adelante de la Salida, a un lado de la calle], en bloques.
 const PUESTOS = [[2.6, -1.1], [2.6, 1.1], [5.2, -1.1], [5.2, 1.1]];
+// Donde espera de pie cada rival, en la orilla de la calle junto a los vehículos.
+const DE_PIE = [[1.2, -1.75], [1.2, 1.75], [3.9, -1.75], [3.9, 1.75], [-.2, -1.75], [-.2, 1.75]];
 
 function etiqueta(nombre, color) {
   const t = letrero([{ texto: nombre, tam: 40, color: "#fff", banda: color }], { ancho: 256, alto: 64, fondo: "#1c2b4b", borde: "#fbfaf5" });
@@ -38,16 +40,18 @@ export function crearAPie(escena, camara, { rivales, pinturas }) {
     return { tipo, v, caja, ocupado: false };
   });
 
-  const gente = rivales.map((r, k) => {
+  // ponerPersona: alguien de pie en la orilla de la calle, al lado de los vehículos, mirando hacia ellos.
+  function ponerPersona(r, k) {
     const p = persona(r.color, k + 1);
     p.scale.setScalar(ESCALA);
-    // De pie en la orilla de la calle, al lado de los vehículos, mirando hacia ellos.
-    p.position.copy(lugar([1.2, 1.2, 3.9][k] ?? 3.9, [-1.75, 1.75, -1.75][k] ?? 1.75));
+    p.position.copy(lugar(...DE_PIE[k % DE_PIE.length]));
     p.rotation.y = rumboFrente;
     p.add(etiqueta(r.nombre, r.color));
+    p.visible = !r.listo;
     grupo.add(p);
     return { p, ...r, semilla: k + 1, hacia: null, desde: null, t: 0, vehiculo: null };
-  });
+  }
+  let gente = rivales.map(ponerPersona);
 
   const yo = { pos: lugar(-1.2, 0), rumbo: rumboFrente, paso: 0 };
   // subido: ya está en la cabina; la cámara queda ahí hasta que la partida pone el vehículo en la salida.
@@ -108,14 +112,26 @@ export function crearAPie(escena, camara, { rivales, pinturas }) {
       return cercano();
     },
     posicion: () => yo.pos,
+    // sincronizar sigue la sala entre varias personas: llega gente, se va gente o alguien ya se subió.
+    sincronizar(lista) {
+      const siguen = new Set(lista.map((r) => r.puesto));
+      for (const g of gente) if (!siguen.has(g.puesto)) grupo.remove(g.p);
+      gente = gente.filter((g) => siguen.has(g.puesto));
+      lista.forEach((r) => {
+        const g = gente.find((x) => x.puesto === r.puesto);
+        if (!g) gente.push(ponerPersona(r, gente.length));
+        else if (!g.hacia) g.p.visible = !r.listo;
+      });
+    },
     // subir lleva la cámara a la cabina del vehículo elegido y manda a cada máquina a uno de los que quedan.
     // alListo(asignacion) recibe qué vehículo tomó cada rival, en el orden de la lista de rivales.
-    subir(tipo, alListo) {
+    // Entre varias personas (soloYo) nadie más camina: cada quien se sube desde su propio equipo.
+    subir(tipo, alListo, { soloYo = false } = {}) {
       const veh = vehiculos.find((x) => x.tipo === tipo);
       if (!veh || subiendo) return false;
       veh.ocupado = true;
       const asignacion = [];
-      gente.forEach((g, k) => {
+      if (!soloYo) gente.forEach((g, k) => {
         const otro = vehiculos.find((x) => !x.ocupado);
         if (!otro) return;
         otro.ocupado = true;

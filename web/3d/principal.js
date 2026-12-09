@@ -14,6 +14,7 @@ import { crearRetrovisor } from "./espejos.js";
 import { crearPantalla } from "./pantalla.js";
 import { DATOS, sonar } from "../js/mesa.js";
 import { crearAPie, NOMBRES } from "./a-pie.js";
+import { colorLibre, fichaLibre, cuantosListos, soyAnfitrion, pintarPuestos, rivalesDe, enlaceInvitacion, TIPO_DE_FICHA } from "./sala-espera.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
 const SEGUNDOS_TURNO = 20;
@@ -55,7 +56,8 @@ const retrovisor = crearRetrovisor(render, escena);
 const pantalla = crearPantalla();
 // fase: inicio (panel) → a-pie (camina hasta un vehículo) → subiendo → esperando (la sala arranca) → jugando.
 const estado = { vehiculo: null, tipo: "carro", casilla: 0, destino: 0, partida: null, interfaz: null, enSala: false, foto: null,
-  fase: "inicio", aPie: null, sala: null, cercano: null, color: null, rivales: 0, nivel: "normal" };
+  fase: "inicio", aPie: null, sala: null, cercano: null, color: null, rivales: 0, nivel: "normal", modo: "maquinas", codigo: null, intentos: [] };
+const variasPersonas = () => estado.modo !== "maquinas";
 
 function ajustar() {
   const { clientWidth: w, clientHeight: h } = lienzo;
@@ -131,9 +133,15 @@ function llegar() {
 
 // alLlegarALaSalida: la primera foto pone a todos en la línea de salida con su plata; se quita la escena a pie.
 function alLlegarALaSalida(f) {
+  // Entre varias personas, quien no alcanzó a subirse sale en el vehículo de su ficha (o en el hipercarro).
+  if (estado.fase === "a-pie" || !estado.color) {
+    const yo = f.jugadores[f.yo];
+    if (estado.fase === "a-pie") estado.tipo = TIPO_DE_FICHA[yo?.ficha] ?? "hipercarro";
+    estado.color = yo?.color;
+  }
   estado.fase = "jugando";
   $(".capa").hidden = false;
-  $("#subir").hidden = $("#aviso-pie").hidden = true;
+  $("#subir").hidden = $("#aviso-pie").hidden = $("#sala").hidden = $("#listos").hidden = true;
   if (estado.aPie) {
     fundir();
     estado.aPie.limpiar();
@@ -227,20 +235,62 @@ $("#cambiar").addEventListener("click", () => location.reload());
 // alSala: cuando la sala ya tiene todas las máquinas, en Fácil y Normal se va directo a pie; en Difícil, antes las ventajas.
 function alSala(sala) {
   estado.sala = sala;
+  if (variasPersonas()) return alSalaVarias(sala);
   if (estado.fase !== "inicio" || sala.puestos.length < estado.rivales + 1) return;
   const ventajas = (sala.ventajas ?? []).filter((v) => typeof v === "string");
   if (estado.nivel === "dificil" && ventajas.length) mostrarVentajas(ventajas);
   else empezarAPie();
 }
 
+// alSalaVarias: la sala de espera con el código y quién está; la escena a pie y el botón de empezar se ponen al día.
+function alSalaVarias(sala) {
+  pintarPuestos($("#puestos"), sala);
+  const ventajas = (sala.ventajas ?? []).filter((v) => typeof v === "string");
+  const caja = $("#ventajas-sala");
+  caja.hidden = !ventajas.length;
+  if (ventajas.length) {
+    caja.innerHTML = "<b>Así juegan las máquinas:</b><ul></ul>";
+    for (const v of ventajas) caja.querySelector("ul").append(Object.assign(document.createElement("li"), { textContent: v }));
+  }
+  if (estado.fase === "inicio") {
+    estado.fase = "sala";
+    $("#elegir").hidden = $(".capa").hidden = true;
+    $("#sala").hidden = false;
+  }
+  estado.aPie?.sincronizar(rivalesDe(sala));
+  if (estado.fase === "listo") pintarListos();
+}
+
+// pintarListos: ya subido, quien organiza ve cuántos faltan y el botón para empezar; los demás esperan.
+function pintarListos() {
+  const sala = estado.sala, { listos, total, puede } = cuantosListos(sala);
+  const organiza = sala.puestos.find((p) => p.puesto === sala.anfitrion)?.nombre ?? "quien organiza";
+  $("#listos").hidden = false;
+  $("#listos-texto").textContent = soyAnfitrion(sala)
+    ? (puede ? `¡Todos montados (${listos} de ${total})! Ya puedes empezar.` : `Montados ${listos} de ${total}. Espera a que todos se suban.`)
+    : `Montados ${listos} de ${total}. Espera a que ${organiza} empiece la partida.`;
+  const b = $("#empezar");
+  b.hidden = !soyAnfitrion(sala);
+  b.disabled = !puede || b.dataset.enviado === "1";
+}
+
+// elegirMiVehiculo: entre varias personas, el color y la ficha (que lleva el vehículo) se piden al servidor.
+// Si otra persona ya los tiene, se prueba con otro libre sin cortar la sala.
+function elegirMiVehiculo() {
+  const sala = estado.sala;
+  estado.color = colorLibre(sala, COLOR[estado.tipo], estado.intentos);
+  const ficha = fichaLibre(sala, estado.tipo, estado.intentos);
+  if (!estado.partida.elegir({ color: estado.color, ficha })) volverAlInicio("Se perdió la conexión con el servidor del juego.");
+}
+
 // empezarAPie: todos son personas junto a la Salida y los vehículos esperan parqueados.
 function empezarAPie() {
   const sala = estado.sala;
-  const rivales = sala.puestos.filter((p) => p.puesto !== sala.yo).map((p) => ({ nombre: p.nombre, color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#888888", puesto: p.puesto }));
+  const rivales = rivalesDe(sala);
   estado.rivalesSala = rivales;
   estado.aPie = crearAPie(escena, camara, { rivales, pinturas: COLOR });
   estado.fase = "a-pie";
-  $("#elegir").hidden = true;
+  $("#elegir").hidden = $("#sala").hidden = true;
   $(".capa").hidden = true;
   $("#mandos").hidden = false;
   $("#aviso-pie").hidden = false;
@@ -250,6 +300,14 @@ function empezarAPie() {
 function subir() {
   const tipo = estado.cercano;
   if (estado.fase !== "a-pie" || !tipo) return;
+  if (variasPersonas()) {
+    if (!estado.aPie.subir(tipo, () => { estado.fase = "listo"; elegirMiVehiculo(); pintarListos(); }, { soloYo: true })) return;
+    estado.tipo = tipo;
+    estado.fase = "subiendo";
+    controles.alFrente();
+    $("#subir").hidden = $("#aviso-pie").hidden = true;
+    return;
+  }
   if (!estado.aPie.subir(tipo, (asignacion) => {
     const usados = new Set(estado.rivalesSala.map((r) => r.color.toLowerCase()));
     estado.color = usados.has(COLOR[tipo]) ? COLORES.find((c) => !usados.has(c)) : COLOR[tipo];
@@ -273,8 +331,9 @@ addEventListener("keydown", (e) => {
 // volverAlInicio: algo falló antes de empezar; se quita la escena a pie y vuelve el panel con el aviso.
 function volverAlInicio(texto) {
   estado.aPie?.limpiar();
-  Object.assign(estado, { aPie: null, fase: "inicio", enSala: false, sala: null, cercano: null });
-  $("#subir").hidden = $("#aviso-pie").hidden = $("#mandos").hidden = true;
+  Object.assign(estado, { aPie: null, fase: "inicio", enSala: false, sala: null, cercano: null, intentos: [] });
+  $("#subir").hidden = $("#aviso-pie").hidden = $("#mandos").hidden = $("#sala").hidden = $("#listos").hidden = true;
+  $("#empezar").dataset.enviado = "";
   $("#elegir").hidden = false;
   $(".capa").hidden = false;
   $(".capa").replaceChildren();
@@ -288,6 +347,40 @@ function volverAlInicio(texto) {
   camara.lookAt(0, 0, 0);
 }
 $("#al-frente").addEventListener("click", () => controles.alFrente());
+$("#ir-vehiculo").addEventListener("click", empezarAPie);
+$("#empezar").addEventListener("click", () => {
+  $("#empezar").dataset.enviado = "1";
+  $("#empezar").disabled = true;
+  if (!estado.partida.empezar()) volverAlInicio("Se perdió la conexión con el servidor del juego.");
+});
+$("#copiar-enlace").addEventListener("click", async () => {
+  const b = $("#copiar-enlace");
+  try {
+    await navigator.clipboard.writeText(enlaceInvitacion(estado.codigo));
+    b.textContent = "¡Enlace copiado!";
+  } catch {
+    b.textContent = enlaceInvitacion(estado.codigo);
+  }
+  setTimeout(() => { b.textContent = "Copiar enlace para invitar"; }, 2500);
+});
+
+// Modos del panel de inicio: contra máquinas, crear sala (máquinas opcionales) o unirse con código.
+function pintarModo() {
+  const modo = $("#elegir").querySelector("input[name=modo]:checked").value;
+  $(".solo-unirse").hidden = modo !== "unirse";
+  $(".solo-maquinas").hidden = modo === "unirse";
+  const ninguna = $("#rivales option[value='0']");
+  ninguna.hidden = modo !== "crear";
+  if (modo !== "crear" && $("#rivales").value === "0") $("#rivales").value = "2";
+  if (modo === "crear" && $("#rivales").value === "2") $("#rivales").value = "0";
+}
+$("#elegir").addEventListener("change", (e) => { if (e.target.name === "modo") pintarModo(); });
+const invitado = new URLSearchParams(location.search).get("sala");
+if (invitado && /^[a-z0-9]{6}$/i.test(invitado)) {
+  $("#elegir").querySelector("input[value=unirse]").checked = true;
+  $("#codigo").value = invitado.toUpperCase();
+}
+pintarModo();
 
 $("#elegir").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -297,8 +390,14 @@ $("#elegir").addEventListener("submit", async (e) => {
     return;
   }
   const datos = new FormData(e.currentTarget);
-  estado.rivales = Number(datos.get("rivales"));
+  estado.modo = datos.get("modo") ?? "maquinas";
+  estado.rivales = estado.modo === "unirse" ? 0 : Number(datos.get("rivales"));
   estado.nivel = datos.get("nivel");
+  const codigo = String(datos.get("codigo") ?? "").trim().toUpperCase();
+  if (estado.modo === "unirse" && !/^[A-Z0-9]{6}$/.test(codigo)) {
+    $("#error-inicio").textContent = "Escribe el código de 6 letras y números que te dieron.";
+    return $("#codigo").focus();
+  }
   $("#elegir button[type=submit]").disabled = true;
   $("#error-inicio").textContent = "";
   estado.interfaz = montarInterfaz($(".capa"), {
@@ -307,7 +406,7 @@ $("#elegir").addEventListener("submit", async (e) => {
     ocupado: () => estado.partida?.ocupado() ?? false,
   });
   estado.partida = await iniciarPartida(
-    { nombre: datos.get("nombre").trim(), rivales: estado.rivales, nivel: estado.nivel },
+    { nombre: datos.get("nombre").trim(), rivales: estado.rivales, nivel: estado.nivel, codigo: estado.modo === "unirse" ? codigo : null },
     {
       alFoto: (f) => {
         $("#elegir").hidden = true;
@@ -320,12 +419,24 @@ $("#elegir").addEventListener("submit", async (e) => {
       },
       alConducir,
       alSala,
-      alError: (texto, empezo) => {
+      alBienvenida: (d) => {
+        estado.codigo = d.codigo;
+        $("#codigo-sala").textContent = d.codigo ?? "······";
+      },
+      alError: (texto, empezo, { codigo: error, definitivo } = {}) => {
         if (empezo) {
           estado.interfaz.avisar(texto);
           return estado.interfaz.repintar();
         }
-        volverAlInicio(texto);
+        if (definitivo) return volverAlInicio(texto);
+        // Dentro de la sala: color o ficha ocupados se vuelven a pedir con otro; lo demás solo se avisa.
+        if ((error === "color_ocupado" || error === "ficha_ocupada") && estado.intentos.length < 12) {
+          estado.intentos.push(error === "color_ocupado" ? estado.color : fichaLibre(estado.sala, estado.tipo, estado.intentos));
+          return elegirMiVehiculo();
+        }
+        $("#empezar").dataset.enviado = "";
+        if (estado.fase === "listo") pintarListos();
+        $("#error-sala").textContent = texto;
       },
       alCerrar: (texto, empezo) => {
         if (empezo) {
