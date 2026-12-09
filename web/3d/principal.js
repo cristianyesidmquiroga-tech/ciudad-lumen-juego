@@ -50,7 +50,7 @@ camara.lookAt(0, 0, 0);
 const reloj = new THREE.Timer();
 const retrovisor = crearRetrovisor(render, escena);
 const pantalla = crearPantalla();
-const estado = { vehiculo: null, tipo: "carro", casilla: 0, destino: 0, partida: null, interfaz: null, enSala: false };
+const estado = { vehiculo: null, tipo: "carro", casilla: 0, destino: 0, partida: null, interfaz: null, enSala: false, foto: null };
 
 function ajustar() {
   const { clientWidth: w, clientHeight: h } = lienzo;
@@ -82,6 +82,7 @@ function vestirCabina(v) {
 
 // alFoto: la foto es la verdad; si la casilla cambió sin manejar (Comisaría o carta), el vehículo salta.
 function alFoto(f) {
+  estado.foto = f;
   estado.interfaz.pintar(f);
   const colores = f.jugadores.map((j) => j.color);
   lotes.forEach((g, i) => {
@@ -96,6 +97,14 @@ function alFoto(f) {
     estado.vehiculo.colocar(punto, dir);
     estado.casilla = mia;
   }
+}
+
+// mostrarDados: el último tiro de la tanda rueda en la pantalla del vehículo, con el nombre de quien tiró.
+function mostrarDados(lista) {
+  const tiro = lista.filter((e) => e.tipo === "dados").at(-1);
+  if (!tiro || !estado.foto) return;
+  const yo = tiro.jugador === estado.foto.yo;
+  pantalla.lanzarDados(tiro.dados, yo ? null : estado.foto.jugadores[tiro.jugador]?.nombre ?? "Rival");
 }
 
 function alConducir(desde, hasta) {
@@ -189,7 +198,10 @@ $("#elegir").addEventListener("submit", async (e) => {
         $("#mandos").hidden = $("#velocidad").hidden = false;
         alFoto(f);
       },
-      alEventos: (lista) => estado.interfaz.eventos(lista),
+      alEventos: (lista) => {
+        estado.interfaz.eventos(lista);
+        mostrarDados(lista);
+      },
       alConducir,
       alVentajas: mostrarVentajas,
       alError: (texto, empezo) => {
