@@ -7,7 +7,8 @@ const VERSION = 2;
 const SALTO = 24;
 
 export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEventos, alConducir, alError, alCerrar }) {
-  let foto = null, empezo = false, conduciendo = false, esperando = 0;
+  // cortado: ya se avisó por qué termina la conexión, para no avisarlo dos veces al cerrarse.
+  let foto = null, empezo = false, conduciendo = false, esperando = 0, cortado = false;
   let guardados = { eventos: [], foto: null };
 
   const red = conectar(await direccionServidor(), {
@@ -26,12 +27,20 @@ export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEve
         recibirFoto(d);
       } else if (t === "eventos") {
         recibirEventos(d.eventos ?? []);
+      } else if (t === "error" && d.codigo === "sala_cerrada") {
+        cortado = true;
+        alCerrar(d.texto ?? "La sala se cerró.", empezo);
       } else if (t === "error") {
+        if (!empezo) cortado = true;
         alError(d.texto ?? "No se pudo hacer eso.", empezo);
         if (!empezo) red.cerrar();
       }
     },
-    alCerrar,
+    // alCerrar(texto, empezo): texto vacío es una caída sin aviso del servidor.
+    alCerrar() {
+      if (!cortado) alCerrar("", empezo);
+      cortado = true;
+    },
   });
 
   function recibirFoto(f) {
