@@ -1,6 +1,7 @@
 import * as THREE from "./three.js";
 import { asfalto, linea, pasto, acera, hojas, tronco, tiposFachada } from "./texturas.js";
 import { construirEdificio, instanciar, aMundo } from "./edificios.js";
+import { crearParque } from "./parque.js";
 
 // El tablero es un anillo de calle: 36 casillas, 9 por lado, cada una en su cuadra de 6 x 6 afuera de la calle.
 // Cada cuadra queda rodeada de vías: una entrada entre casilla y casilla y una calle de atrás que las une.
@@ -147,14 +148,6 @@ function edificio(escena, detalles, azar, x, z, giro, pisos) {
 }
 
 // centro: un parque con árboles y cuatro torres, para que desde la calle se vea ciudad por los dos lados.
-function centro(escena, detalles, azar, arboles) {
-  const r = MEDIO - CALLE / 2 - 4;
-  for (const [sx, sz] of ESQ) edificio(escena, detalles, azar, sx * r * 0.55, sz * r * 0.55, Math.atan2(-sx, -sz), 10 + Math.floor(azar() * 8));
-  for (let k = 0; k < 40; k++) {
-    const x = (azar() - 0.5) * 2 * r, z = (azar() - 0.5) * 2 * r;
-    if (Math.abs(x) > r * 0.3 || Math.abs(z) > r * 0.3) arboles.push([x, z]);
-  }
-}
 
 function plantarArboles(escena, arboles) {
   const caja = new THREE.BoxGeometry(1, 1, 1);
@@ -176,7 +169,8 @@ export function crearCiudad(escena, azar, crearCasilla) {
   const detalles = [], arboles = [];
   const grupos = lotes(escena, crearCasilla);
   edificiosAfuera(azar, detalles, arboles, escena);
-  centro(escena, detalles, azar, arboles);
+  // El centro del anillo es el Parque Lumen (antes, una plaza gris con cuatro torres).
+  arboles.push(...crearParque(escena, MEDIO * 2 - CALLE, 0.25));
   instanciar(escena, detalles);
   plantarArboles(escena, arboles);
   return { lotes: grupos };
