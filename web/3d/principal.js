@@ -156,6 +156,7 @@ $("#elegir").addEventListener("submit", async (e) => {
   estado.interfaz = montarInterfaz($(".capa"), {
     alTirar: () => estado.partida.tirar(),
     alAccion: (accion, d) => estado.partida.accion(accion, d),
+    ocupado: () => estado.partida?.ocupado() ?? false,
   });
   estado.partida = await iniciarPartida(
     { nombre: datos.get("nombre").trim(), color: COLOR[estado.tipo], rivales: Number(datos.get("rivales")) },
@@ -168,7 +169,10 @@ $("#elegir").addEventListener("submit", async (e) => {
       alEventos: (lista) => estado.interfaz.eventos(lista),
       alConducir,
       alError: (texto, empezo) => {
-        if (empezo) return estado.interfaz.avisar(texto);
+        if (empezo) {
+          estado.interfaz.avisar(texto);
+          return estado.interfaz.repintar();
+        }
         $("#error-inicio").textContent = texto;
         $("#elegir button").disabled = false;
         $(".capa").replaceChildren();

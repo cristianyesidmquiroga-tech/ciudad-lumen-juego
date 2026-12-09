@@ -8,7 +8,8 @@ const POR_CASILLA = { construir: ["Construir", "cuesta"], vender: ["Vender casa"
 const ETIQUETA = { no_comprar: "No comprar", retirarse: "Retirarme", usar_carta: "Usar Carta Fianza", quebrar: "Declararme en quiebra", terminar_turno: "Terminar turno" };
 const PERSONAJES = ["gato", "perro", "senor", "abuela", "paloma", "llama"];
 
-export function montarInterfaz(raiz, { alTirar, alAccion }) {
+// ocupado dice si hay un pedido propio sin respuesta: mientras tanto ningún botón se ofrece.
+export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false }) {
   ponerDefs();
   raiz.classList.add("interfaz3d");
   raiz.insertAdjacentHTML("beforeend", `
@@ -26,24 +27,31 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
   const $ = (s) => raiz.querySelector(s);
   let foto = null, reloj = null, cuenta = null;
 
+  // pedir apaga todos los botones; si no hubo conexión, avisa y los vuelve a ofrecer.
+  function pedir(enviar) {
+    raiz.querySelectorAll(".i3-tirar, .i3-acciones button").forEach((x) => { x.disabled = true; });
+    if (enviar?.() !== false) return;
+    anotar("No hay conexión con el servidor.", "menos");
+    if (foto) pintarAcciones(foto);
+  }
+
   $(".i3-tirar").addEventListener("click", () => {
-    const b = $(".i3-tirar");
-    b.disabled = true;
-    if (b.dataset.accion === "tirar") alTirar?.();
-    else if (b.dataset.accion) alAccion?.(b.dataset.accion, {});
+    const accion = $(".i3-tirar").dataset.accion;
+    if (accion === "tirar") pedir(alTirar);
+    else if (accion) pedir(() => alAccion?.(accion, {}));
   });
   $(".i3-compra").addEventListener("click", (e) => {
     const r = e.target.closest("[data-r]")?.dataset.r;
     if (!r) return;
     $(".i3-compra").close();
-    alAccion?.(r, {});
+    pedir(() => alAccion?.(r, {}));
   });
   $(".i3-carta [data-r]").addEventListener("click", () => $(".i3-carta").close());
   $(".i3-acciones").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-accion]");
     if (!b) return;
-    raiz.querySelectorAll(".i3-acciones button").forEach((x) => { x.disabled = true; });
-    alAccion?.(b.dataset.accion, b.dataset.casilla ? { casilla: Number(b.dataset.casilla) } : b.dataset.monto ? { monto: Number(b.dataset.monto) } : {});
+    const datos = b.dataset.casilla ? { casilla: Number(b.dataset.casilla) } : b.dataset.monto ? { monto: Number(b.dataset.monto) } : {};
+    pedir(() => alAccion?.(b.dataset.accion, datos));
   });
 
   function pintarJugadores(f) {
@@ -58,13 +66,14 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
 
   function pintarAcciones(f) {
     const posibles = f.acciones_posibles ?? [], tiene = (a) => posibles.find((x) => x.accion === a);
+    const quieto = ocupado();
     const b = $(".i3-tirar");
     const principal = tiene("tirar") ? ["tirar", "Tirar"] : tiene("terminar_turno") ? ["terminar_turno", "Terminar"] : null;
     b.dataset.accion = principal?.[0] ?? "";
     b.textContent = principal?.[1] ?? (f.turno === f.yo ? "Espera" : "Turno de otro");
-    b.disabled = !principal;
+    b.disabled = !principal || quieto;
     const compra = tiene("comprar");
-    if (compra && DATOS[compra.casilla] && !$(".i3-compra").open) {
+    if (compra && !quieto && DATOS[compra.casilla] && !$(".i3-compra").open) {
       const d = DATOS[compra.casilla];
       $(".i3-compra .i3-impreso").innerHTML = d.tipo === "calle" ? escritura(d.k) : metro(d.nombre);
       $("#i3-compra-t").textContent = `¿Comprar ${nombreDe(d)}?`;
@@ -81,6 +90,7 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
       else if (ETIQUETA[a.accion]) otras.push(`<button type="button" data-accion="${a.accion}">${ETIQUETA[a.accion]}</button>`);
     }
     $(".i3-acciones").innerHTML = otras.join("");
+    if (quieto) raiz.querySelectorAll(".i3-acciones button").forEach((x) => { x.disabled = true; });
   }
 
   function anotar(texto, clase = "") {
@@ -119,6 +129,8 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
       });
     },
     avisar: (texto) => anotar(texto),
+    // repintar vuelve a ofrecer los botones de la última foto, por ejemplo tras un error del servidor.
+    repintar() { if (foto) pintarAcciones(foto); },
     // Tope de tiempo para llegar manejando a la casilla. Llama alAgotar cuando llega a cero.
     contador(segundos, alAgotar) {
       clearInterval(cuenta);
