@@ -14,6 +14,7 @@ import { crearRetrovisor } from "./espejos.js";
 import { crearPantalla } from "./pantalla.js";
 import { DATOS, sonar } from "../js/mesa.js";
 import { crearAPie, NOMBRES } from "./a-pie.js";
+import { crearCielo, HORIZONTE, SOL } from "./cielo.js";
 import { colorLibre, fichaLibre, cuantosListos, soyAnfitrion, pintarPuestos, rivalesDe, enlaceInvitacion, TIPO_DE_FICHA } from "./sala-espera.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
@@ -33,14 +34,16 @@ render.toneMapping = THREE.NeutralToneMapping;
 render.toneMappingExposure = 1.05;
 
 const escena = new THREE.Scene();
-escena.background = new THREE.Color(0xa9d3ee);
+escena.background = new THREE.Color(HORIZONTE);
 escena.environment = ambiente(render);
-escena.fog = new THREE.Fog(0xa9d3ee, 60, 170);
-escena.add(new THREE.HemisphereLight(0xdff1ff, 0x5b7a3a, 1.6));
-const sol = new THREE.DirectionalLight(0xfff1d6, 2.6);
+// Día claro: niebla suave del color del horizonte, cielo azul con nubes y sol fuerte.
+escena.fog = new THREE.Fog(HORIZONTE, 90, 260);
+escena.add(new THREE.HemisphereLight(0xe4f3ff, 0x5b7a3a, 1.7));
+const cielo = crearCielo(escena);
+const sol = new THREE.DirectionalLight(0xfff3dc, 2.9);
 sol.castShadow = true;
 sol.shadow.mapSize.set(2048, 2048);
-Object.assign(sol.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 160 });
+Object.assign(sol.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 200 });
 sol.shadow.bias = -0.0005;
 escena.add(sol, sol.target);
 
@@ -168,7 +171,7 @@ function cuadroAPie(dt) {
   b.hidden = !cercano;
   if (cercano) b.textContent = `Subirse a ${NOMBRES[cercano]}`;
   const p = estado.aPie.posicion();
-  sol.position.set(p.x + 30, 60, p.z + 20);
+  sol.position.set(p.x + SOL.x, SOL.y, p.z + SOL.z);
   sol.target.position.copy(p);
 }
 
@@ -198,9 +201,10 @@ function cuadro(tiempo) {
       camara.fov = 72 + Math.min(12, Math.abs(v.velocidad) * 1.2);
       camara.updateProjectionMatrix();
     }
-    sol.position.set(v.grupo.position.x + 30, 60, v.grupo.position.z + 20);
+    sol.position.set(v.grupo.position.x + SOL.x, SOL.y, v.grupo.position.z + SOL.z);
     sol.target.position.copy(v.grupo.position);
   }
+  cielo.actualizar(dt, camara);
   render.render(escena, camara);
 }
 
