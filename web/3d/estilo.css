@@ -120,6 +120,27 @@ html, body {
 }
 .velocidad[hidden] { display: none; }
 
+/* Aparece solo cuando la vista está girada; arriba al centro para no tapar el dial ni los mandos. */
+.al-frente {
+  position: fixed;
+  inset-block-start: calc(max(10px, env(safe-area-inset-top)) + 64px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--vidrio);
+  color: var(--tinta);
+  font: 700 .95rem/1 "Exo 2", system-ui, sans-serif;
+  cursor: pointer;
+}
+.al-frente[hidden] { display: none; }
+@media (width < 700px), (orientation: portrait) {
+  .al-frente { inset-block-start: calc(max(10px, env(safe-area-inset-top)) + 12.5rem); }
+}
+.al-frente:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+
 /* Mandos táctiles en columnas a los lados, para no tapar el dial del centro. */
 .mandos {
   position: fixed;

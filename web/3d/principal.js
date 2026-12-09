@@ -130,7 +130,10 @@ function cuadro(tiempo) {
   if (v) {
     const entrada = !recorrido.activo ? { detener: 1 } : recorrido.piloto ? recorrido.pilotar(v) : controles.leer();
     v.actualizar(dt, entrada, enCalle);
-    camara.rotation.y += (controles.mirar() - camara.rotation.y) * Math.min(1, 10 * dt);
+    const vista = controles.mirar(dt), suave = Math.min(1, 10 * dt);
+    camara.rotation.y += (vista.giro - camara.rotation.y) * suave;
+    camara.rotation.x += (v.mirada + vista.alto - camara.rotation.x) * suave;
+    $("#al-frente").hidden = Math.abs(vista.giro) < .15 && Math.abs(vista.alto) < .1;
     if (recorrido.actualizar(dt, v).llego) llegar();
     const kmh = Math.abs(v.velocidad) * METROS * 3.6;
     $("#velocidad").textContent = `${Math.round(kmh)} km/h`;
@@ -174,6 +177,7 @@ function mostrarVentajas(ventajas) {
   $("#cambiar").scrollIntoView({ block: "end", behavior: menosMovimiento.matches ? "auto" : "smooth" });
 }
 $("#cambiar").addEventListener("click", () => location.reload());
+$("#al-frente").addEventListener("click", () => controles.alFrente());
 
 $("#elegir").addEventListener("submit", async (e) => {
   e.preventDefault();

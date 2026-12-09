@@ -1,6 +1,7 @@
 // Teclado (W A S D o flechas) y botones táctiles; los dos se pueden usar a la vez.
-// Para mirar a los lados: arrastrar la pantalla o dejar apretada Q o E. Al soltar, la vista vuelve al frente.
-const LIMITE = 0.8;
+// Para mirar alrededor: arrastrar la pantalla (a los lados y un poco arriba y abajo) o dejar apretada Q o E.
+// La vista se queda donde se deja; R, doble clic o doble toque la devuelven al frente.
+const LADO = 2.6, ARRIBA = 0.6, ABAJO = -0.45, VUELTA_TECLA = 1.8;
 const TECLAS = {
   KeyW: "acelerar", ArrowUp: "acelerar",
   KeyS: "frenar", ArrowDown: "frenar",
@@ -8,10 +9,13 @@ const TECLAS = {
   KeyD: "derecha", ArrowRight: "derecha",
   KeyQ: "mirarIzquierda", KeyE: "mirarDerecha",
 };
+const limitar = (x, min, max) => Math.max(min, Math.min(max, x));
 
 export function crearControles(mandos, lienzo) {
   const activos = new Map();
-  let arrastre = null, vista = 0;
+  let arrastre = null, ultimoToque = 0;
+  const vista = { giro: 0, alto: 0 };
+  const alFrente = () => { vista.giro = 0; vista.alto = 0; };
   const marcar = (accion, origen, valor) => {
     const set = activos.get(accion) ?? new Set();
     if (valor) set.add(origen);
@@ -19,6 +23,7 @@ export function crearControles(mandos, lienzo) {
     activos.set(accion, set);
   };
   addEventListener("keydown", (e) => {
+    if (e.code === "KeyR" && !e.target.closest?.("input, select, textarea")) alFrente();
     const accion = TECLAS[e.code];
     if (!accion) return;
     e.preventDefault();
@@ -29,17 +34,21 @@ export function crearControles(mandos, lienzo) {
   for (const boton of mandos.querySelectorAll("[data-control]")) tactil(boton, marcar);
   lienzo.addEventListener("pointerdown", (e) => {
     lienzo.setPointerCapture(e.pointerId);
-    arrastre = { id: e.pointerId, x: e.clientX };
+    // Doble toque (o doble clic) en menos de 300 ms: vuelve a mirar al frente.
+    if (e.timeStamp - ultimoToque < 300) alFrente();
+    ultimoToque = e.timeStamp;
+    arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
   lienzo.addEventListener("pointermove", (e) => {
     if (arrastre?.id !== e.pointerId) return;
-    const giro = -((e.clientX - arrastre.x) / (innerWidth / 3)) * LIMITE;
-    vista = Math.max(-LIMITE, Math.min(LIMITE, giro));
+    vista.giro = limitar(vista.giro - ((e.clientX - arrastre.x) / innerWidth) * 3, -LADO, LADO);
+    vista.alto = limitar(vista.alto - ((e.clientY - arrastre.y) / innerHeight) * 1.6, ABAJO, ARRIBA);
+    arrastre.x = e.clientX;
+    arrastre.y = e.clientY;
   });
   const soltar = (e) => {
     if (arrastre?.id !== e.pointerId) return;
     arrastre = null;
-    vista = 0;
   };
   lienzo.addEventListener("pointerup", soltar);
   lienzo.addEventListener("pointercancel", soltar);
@@ -50,8 +59,13 @@ export function crearControles(mandos, lienzo) {
       frenar: hay("frenar") ? 1 : 0,
       girar: (hay("izquierda") ? 1 : 0) - (hay("derecha") ? 1 : 0),
     }),
-    // mirar: hacia dónde gira la cabeza, en radianes; positivo es a la izquierda.
-    mirar: () => (hay("mirarIzquierda") ? LIMITE : 0) - (hay("mirarDerecha") ? LIMITE : 0) || vista,
+    // mirar: hacia dónde gira la cabeza, en radianes (giro positivo es a la izquierda, alto positivo es arriba).
+    mirar(dt = 0) {
+      const tecla = (hay("mirarIzquierda") ? 1 : 0) - (hay("mirarDerecha") ? 1 : 0);
+      if (tecla) vista.giro = limitar(vista.giro + tecla * VUELTA_TECLA * dt, -LADO, LADO);
+      return vista;
+    },
+    alFrente,
   };
 }
 
