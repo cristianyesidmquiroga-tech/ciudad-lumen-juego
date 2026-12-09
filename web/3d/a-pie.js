@@ -5,6 +5,7 @@ import { crearVehiculo } from "./vehiculos.js";
 import { puntoCasilla, enCalle } from "./ciudad.js";
 import { persona, animar, piloto } from "./personas.js";
 import { letrero } from "./texturas-lote.js";
+import { SONIDOS } from "../js/sonidos.js";
 
 export const TIPOS = ["hipercarro", "deportivo", "moto", "carro"];
 export const NOMBRES = { hipercarro: "Hipercarro de pista", deportivo: "Carro deportivo", moto: "Moto deportiva", carro: "Carro de fórmula" };
@@ -105,7 +106,10 @@ export function crearAPie(escena, camara, { rivales, pinturas }) {
       if (libre(x, z)) yo.pos.set(x, 0, z);
       else if (libre(x, yo.pos.z)) yo.pos.x = x;
       else if (libre(yo.pos.x, z)) yo.pos.z = z;
+      const pisada = Math.floor(yo.paso / Math.PI);
       yo.paso += Math.abs(avance) * 7;
+      // Un paso suena cada vez que el pie toca el piso (cada medio vaivén de la cabeza).
+      if (Math.floor(yo.paso / Math.PI) !== pisada) SONIDOS.paso();
       camara.rotation.order = "YXZ";
       camara.position.set(yo.pos.x, OJO + Math.sin(yo.paso) * .012, yo.pos.z);
       camara.rotation.set(-.08 + vista.alto, yo.rumbo + vista.giro, 0);

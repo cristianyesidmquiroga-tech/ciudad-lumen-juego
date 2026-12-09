@@ -19,6 +19,13 @@
 .i3-detalle dl { display: grid; grid-template-columns: 1fr auto; gap: .3rem 1rem; margin: 0; }
 .i3-detalle dt { color: #c6cfe4; }
 .i3-detalle dd { margin: 0; font-weight: 700; text-align: end; }
+.i3-detalle { max-block-size: min(70vh, 30rem); overflow-y: auto; min-inline-size: 16rem; }
+.i3-detalle h3 { margin: 0 0 .5rem; font: 700 1rem/1.2 var(--f-ui); color: var(--oro-luz); }
+.i3-compras { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; gap: .3rem; }
+.i3-compras li { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .6rem; padding: .3rem .5rem; border-radius: 8px; border-inline-start: 5px solid var(--b); background: rgb(255 255 255 / .08); }
+.i3-compras em { font-style: normal; color: #9be3b4; letter-spacing: .05em; }
+.i3-compras small { grid-column: 1 / -1; color: #ffb4a8; }
+.i3-sin { margin: .7rem 0 0; color: #c6cfe4; }
 .i3-reloj { order: 2; display: grid; place-items: center; padding: .3rem 1rem; border-radius: 10px; background: var(--panel); color: #fff; border: 2px solid rgb(255 255 255 / .25); font: 700 1.15rem/1 var(--f-ui); letter-spacing: .08em; font-variant-numeric: tabular-nums; pointer-events: auto; }
 
 .i3-registro { position: absolute; inset-inline-start: .8rem; inset-block-end: .8rem; z-index: 2; inline-size: min(22rem, 34vw); margin: 0; padding: .6rem .8rem; list-style: none; display: grid; gap: .3rem; border-radius: 12px; background: rgb(28 43 75 / .78); color: #fff; font-size: .82rem; line-height: 1.3; }

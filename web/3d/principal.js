@@ -15,6 +15,7 @@ import { crearPantalla } from "./pantalla.js";
 import { DATOS, sonar } from "../js/mesa.js";
 import { crearAPie, NOMBRES } from "./a-pie.js";
 import { crearCielo, HORIZONTE, SOL } from "./cielo.js";
+import { crearMotor } from "./motor.js";
 import { colorLibre, fichaLibre, cuantosListos, soyAnfitrion, pintarPuestos, rivalesDe, enlaceInvitacion, TIPO_DE_FICHA } from "./sala-espera.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
@@ -40,6 +41,7 @@ escena.environment = ambiente(render);
 escena.fog = new THREE.Fog(HORIZONTE, 90, 260);
 escena.add(new THREE.HemisphereLight(0xe4f3ff, 0x5b7a3a, 1.7));
 const cielo = crearCielo(escena);
+const motor = crearMotor();
 const sol = new THREE.DirectionalLight(0xfff3dc, 2.9);
 sol.castShadow = true;
 sol.shadow.mapSize.set(2048, 2048);
@@ -80,6 +82,7 @@ function subirAlVehiculo(casilla) {
   camara.rotation.set(v.mirada, 0, 0);
   escena.add(v.grupo);
   vestirCabina(v);
+  if (!motor.encendido()) motor.arrancar(estado.tipo);
   estado.vehiculo = v;
   estado.casilla = casilla;
 }
@@ -96,6 +99,7 @@ function alFoto(f) {
   estado.foto = f;
   if (primera) alLlegarALaSalida(f);
   estado.interfaz.pintar(f);
+  if (f.fase === "terminada") motor.parar();
   const colores = f.jugadores.map((j) => j.color);
   lotes.forEach((g, i) => {
     const dueno = f.duenos?.[i];
@@ -193,6 +197,7 @@ function cuadro(tiempo) {
     $("#al-frente").hidden = Math.abs(vista.giro) < .15 && Math.abs(vista.alto) < .1;
     if (recorrido.actualizar(dt, v).llego) llegar();
     const kmh = Math.abs(v.velocidad) * METROS * 3.6;
+    motor.actualizar(kmh, (entrada.acelerar ?? 0) > 0);
     $("#velocidad").textContent = `${Math.round(kmh)} km/h`;
     const p = v.grupo.position;
     pantalla.actualizar(dt, kmh, Math.abs(v.velocidad) / 11, { yo: { x: p.x, z: p.z, rumbo: v.rumbo }, otros: otros.posiciones(), destino: recorrido.activo ? estado.destino : null, tiempo: tiempo / 1000 });
@@ -308,6 +313,7 @@ function subir() {
     if (!estado.aPie.subir(tipo, () => { estado.fase = "listo"; elegirMiVehiculo(); pintarListos(); }, { soloYo: true })) return;
     estado.tipo = tipo;
     estado.fase = "subiendo";
+    motor.arrancar(tipo);
     controles.alFrente();
     $("#subir").hidden = $("#aviso-pie").hidden = true;
     return;
@@ -321,6 +327,7 @@ function subir() {
   })) return;
   estado.tipo = tipo;
   estado.fase = "subiendo";
+  motor.arrancar(tipo);
   controles.alFrente();
   $("#subir").hidden = $("#aviso-pie").hidden = true;
 }
@@ -334,6 +341,7 @@ addEventListener("keydown", (e) => {
 
 // volverAlInicio: algo falló antes de empezar; se quita la escena a pie y vuelve el panel con el aviso.
 function volverAlInicio(texto) {
+  motor.parar();
   estado.aPie?.limpiar();
   Object.assign(estado, { aPie: null, fase: "inicio", enSala: false, sala: null, cercano: null, intentos: [] });
   $("#subir").hidden = $("#aviso-pie").hidden = $("#mandos").hidden = $("#sala").hidden = $("#listos").hidden = true;
