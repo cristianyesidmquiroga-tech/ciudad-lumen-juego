@@ -36,8 +36,16 @@
     <option value="2" selected>2</option>
     <option value="3">3</option>
   </select>
+  <label for="nivel">Nivel de las máquinas</label>
+  <select id="nivel" name="nivel">
+    <option value="facil">Fácil</option>
+    <option value="normal" selected>Normal</option>
+    <option value="dificil">Difícil</option>
+  </select>
+  <div class="ventajas" id="ventajas" tabindex="-1" hidden></div>
   <p class="error" id="error-inicio" role="alert"></p>
   <button type="submit" disabled>Cargando vehículos…</button>
+  <button type="button" class="secundario" id="cambiar" hidden>Cambiar lo que elegí</button>
   <p class="ayuda">Teclado: W o flecha arriba acelera, S frena, A y D giran, Q y E miran a los lados. En el celular, los botones de los lados. Arrastra la pantalla para mirar a los lados.</p>
   <p class="ayuda">Vehículos: Hypercar, GT Race Supercar, Formula Racer y Sport Motorcycle, de <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener noreferrer">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, con colores cambiados.</p>
 </form>

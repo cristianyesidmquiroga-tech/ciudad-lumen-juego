@@ -37,6 +37,8 @@ html, body {
   display: grid;
   gap: 8px;
   width: min(92vw, 420px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   padding: 24px;
   border: 1px solid var(--borde);
   border-radius: 20px;
@@ -84,6 +86,19 @@ html, body {
   cursor: pointer;
 }
 .panel button:disabled { opacity: 0.5; cursor: progress; }
+.panel .secundario {
+  min-height: 44px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--tinta);
+  font: 700 1rem/1 "Exo 2", system-ui, sans-serif;
+  cursor: pointer;
+}
+.panel .secundario[hidden], .ventajas[hidden] { display: none; }
+.ventajas { padding: 10px 14px; border: 1px solid var(--oro); border-radius: 12px; background: rgb(255 210 63 / 0.12); font-size: 0.9rem; }
+.ventajas ul { margin: 6px 0 0; padding-inline-start: 18px; display: grid; gap: 4px; }
+.ventajas:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
 .panel :focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
 .error { color: #ffb4a8; font-weight: 600; }
 .error:empty { display: none; }

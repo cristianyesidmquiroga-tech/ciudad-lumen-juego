@@ -6,7 +6,8 @@ import { CASILLAS } from "./ciudad.js";
 const VERSION = 2;
 const SALTO = 24;
 
-export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEventos, alConducir, alError, alCerrar }) {
+// En Difícil no se empieza solo: alVentajas muestra antes cómo juegan las máquinas y la persona decide.
+export async function iniciarPartida({ nombre, color, rivales, nivel }, { alFoto, alEventos, alConducir, alError, alCerrar, alVentajas }) {
   // cortado: ya se avisó por qué termina la conexión, para no avisarlo dos veces al cerrarse.
   let foto = null, empezo = false, conduciendo = false, esperando = 0, cortado = false;
   let guardados = { eventos: [], foto: null };
@@ -20,8 +21,10 @@ export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEve
       if (n && n === esperando && (t === "foto" || t === "error")) esperando = 0;
       if (t === "bienvenida") {
         red.enviar("elegir", { color });
-        for (let k = 0; k < rivales; k++) red.enviar("agregar_maquina", { nivel: "normal" });
-        red.enviar("empezar");
+        for (let k = 0; k < rivales; k++) red.enviar("agregar_maquina", { nivel });
+        if (nivel !== "dificil") red.enviar("empezar");
+      } else if (t === "sala") {
+        if (!empezo && nivel === "dificil" && Array.isArray(d.ventajas) && d.ventajas.length) alVentajas?.(d.ventajas.filter((v) => typeof v === "string"));
       } else if (t === "foto") {
         empezo = true;
         recibirFoto(d);
@@ -82,6 +85,7 @@ export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEve
   }
 
   return {
+    empezar: () => red.enviar("empezar") > 0,
     tirar: () => enviar("tirar"),
     accion: enviar,
     ocupado: () => esperando !== 0,

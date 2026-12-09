@@ -49,7 +49,7 @@ camara.lookAt(0, 0, 0);
 const reloj = new THREE.Timer();
 const retrovisor = crearRetrovisor(render, escena);
 const pantalla = crearPantalla();
-const estado = { vehiculo: null, tipo: "carro", casilla: 0, destino: 0, partida: null, interfaz: null };
+const estado = { vehiculo: null, tipo: "carro", casilla: 0, destino: 0, partida: null, interfaz: null, enSala: false };
 
 function ajustar() {
   const { clientWidth: w, clientHeight: h } = lienzo;
@@ -141,17 +141,37 @@ render.setAnimationLoop(cuadro);
 // Los vehículos pesan unos 13 MB: el botón espera a que carguen.
 cargarModelos().then(
   () => {
-    $("#elegir button").disabled = false;
-    $("#elegir button").textContent = "Jugar";
+    $("#elegir button[type=submit]").disabled = false;
+    $("#elegir button[type=submit]").textContent = "Jugar";
   },
   () => { $("#error-inicio").textContent = "No cargaron los vehículos. Revisa la conexión y recarga la página."; },
 );
 
+// mostrarVentajas: en Difícil la sala espera; el mismo botón pasa a empezar la partida.
+function mostrarVentajas(ventajas) {
+  const caja = $("#ventajas"), b = $("#elegir button[type=submit]");
+  caja.innerHTML = "<b>Así juegan las máquinas en Difícil:</b><ul></ul>";
+  for (const v of ventajas) caja.querySelector("ul").append(Object.assign(document.createElement("li"), { textContent: v }));
+  caja.hidden = false;
+  $("#elegir").querySelectorAll("input, select").forEach((x) => { x.disabled = true; });
+  b.textContent = "Empezar partida";
+  b.disabled = false;
+  $("#cambiar").hidden = false;
+  estado.enSala = true;
+  caja.focus({ preventScroll: true });
+  $("#cambiar").scrollIntoView({ block: "end", behavior: menosMovimiento.matches ? "auto" : "smooth" });
+}
+$("#cambiar").addEventListener("click", () => location.reload());
+
 $("#elegir").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (estado.enSala) {
+    $("#elegir button[type=submit]").disabled = estado.partida.empezar();
+    return;
+  }
   const datos = new FormData(e.currentTarget);
   estado.tipo = datos.get("ficha");
-  $("#elegir button").disabled = true;
+  $("#elegir button[type=submit]").disabled = true;
   $("#error-inicio").textContent = "";
   estado.interfaz = montarInterfaz($(".capa"), {
     alTirar: () => estado.partida.tirar(),
@@ -159,7 +179,7 @@ $("#elegir").addEventListener("submit", async (e) => {
     ocupado: () => estado.partida?.ocupado() ?? false,
   });
   estado.partida = await iniciarPartida(
-    { nombre: datos.get("nombre").trim(), color: COLOR[estado.tipo], rivales: Number(datos.get("rivales")) },
+    { nombre: datos.get("nombre").trim(), color: COLOR[estado.tipo], rivales: Number(datos.get("rivales")), nivel: datos.get("nivel") },
     {
       alFoto: (f) => {
         $("#elegir").hidden = true;
@@ -168,13 +188,14 @@ $("#elegir").addEventListener("submit", async (e) => {
       },
       alEventos: (lista) => estado.interfaz.eventos(lista),
       alConducir,
+      alVentajas: mostrarVentajas,
       alError: (texto, empezo) => {
         if (empezo) {
           estado.interfaz.avisar(texto);
           return estado.interfaz.repintar();
         }
         $("#error-inicio").textContent = texto;
-        $("#elegir button").disabled = false;
+        $("#elegir button[type=submit]").disabled = false;
         $(".capa").replaceChildren();
       },
       alCerrar: (texto, empezo) => {
@@ -183,7 +204,7 @@ $("#elegir").addEventListener("submit", async (e) => {
           return;
         }
         $("#error-inicio").textContent = texto || "No se pudo conectar con el servidor del juego.";
-        $("#elegir button").disabled = false;
+        $("#elegir button[type=submit]").disabled = false;
         $(".capa").replaceChildren();
       },
     },
