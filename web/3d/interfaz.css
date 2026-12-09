@@ -41,6 +41,11 @@
 .i3-acciones { position: absolute; inset-inline-start: 50%; inset-block-end: 11.6rem; translate: -50% 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; max-inline-size: min(40rem, 92vw); }
 .i3-acciones button { padding: .45rem .8rem; border: 1px solid #ffffff55; border-radius: 999px; background: var(--panel); color: #fff; font: 600 .8rem/1.2 var(--f-texto); }
 .i3-acciones button:hover { background: #2a4170; }
+.i3-subasta { flex-basis: 100%; display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; padding: .55rem .9rem; border: 2px solid var(--oro-luz); border-radius: 14px; background: var(--panel); color: #fff; font-size: .85rem; }
+.i3-subasta b { font: 700 .95rem/1.2 var(--f-ui); color: var(--oro-luz); }
+.i3-subasta span, .i3-subasta small { grid-column: 1; }
+.i3-subasta small { color: #c6cfe4; }
+.i3-subasta time { grid-row: 1 / span 3; grid-column: 2; font: 800 1.5rem/1 var(--f-ui); font-variant-numeric: tabular-nums; }
 
 .i3-dialogo { padding: 1.2rem 1.4rem; border: 0; border-radius: 18px; background: rgb(255 255 255 / .94); text-align: center; color: #121a2b; }
 .i3-dialogo::backdrop { background: rgb(11 20 40 / .35); }

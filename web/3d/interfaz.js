@@ -26,7 +26,12 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     <dialog class="i3-dialogo i3-carta" aria-labelledby="i3-carta-t"><h2 id="i3-carta-t" class="i3-oculto"></h2><div class="i3-impreso"></div><button type="button" class="i3-pri" data-r="ok">OK</button></dialog>
     <dialog class="i3-dialogo i3-final" aria-labelledby="i3-final-t"><h2 id="i3-final-t"></h2><ol class="i3-tabla" aria-label="Tabla final por patrimonio"></ol><button type="button" class="i3-pri" data-r="otra">Jugar otra partida</button></dialog>`);
   const $ = (s) => raiz.querySelector(s);
-  let foto = null, reloj = null, cuenta = null, motivoFin = "";
+  let foto = null, reloj = null, cuenta = null, motivoFin = "", finSubasta = 0;
+  // El reloj de la subasta lo lleva el servidor; aquí solo se cuenta hacia atrás desde la última foto.
+  setInterval(() => {
+    const r = raiz.querySelector(".i3-subasta time");
+    if (r) r.textContent = `${Math.max(0, Math.ceil((finSubasta - Date.now()) / 1000))} s`;
+  }, 250);
 
   // pedir apaga todos los botones; si no hubo conexión, avisa y los vuelve a ofrecer.
   function pedir(enviar) {
@@ -93,8 +98,19 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
       else if (a.accion === "pagar_deuda") otras.push(`<button type="button" data-accion="pagar_deuda">Pagar deuda (${dinero(Number(a.monto) || 0)})</button>`);
       else if (ETIQUETA[a.accion]) otras.push(`<button type="button" data-accion="${a.accion}">${ETIQUETA[a.accion]}</button>`);
     }
-    $(".i3-acciones").innerHTML = otras.join("");
+    $(".i3-acciones").innerHTML = subasta(f) + otras.join("");
     if (quieto) raiz.querySelectorAll(".i3-acciones button").forEach((x) => { x.disabled = true; });
+  }
+
+  // subasta: qué calle se subasta, quién va ganando y cuánto falta para que cierre.
+  function subasta(f) {
+    const s = f.subasta;
+    if (!s || !DATOS[s.casilla]) return "";
+    finSubasta = Date.now() + Math.max(0, Number(s.segundos) || 0) * 1000;
+    const postor = f.jugadores[s.postor];
+    const quien = !postor ? "Nadie ha ofrecido" : s.postor === f.yo ? `Vas ganando con ${dinero(Number(s.oferta) || 0)}` : `${esc(postor.nombre)} ofrece ${dinero(Number(s.oferta) || 0)}`;
+    const fuera = (s.retirados ?? []).includes(f.yo) ? "<small>Te retiraste de esta subasta</small>" : "";
+    return `<section class="i3-subasta" aria-label="Subasta"><b>Subasta de ${esc(nombreDe(DATOS[s.casilla]))}</b><span>${quien}</span>${fuera}<time aria-hidden="true">${Math.ceil(Math.max(0, Number(s.segundos) || 0))} s</time></section>`;
   }
 
   function anotar(texto, clase = "") {
