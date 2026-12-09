@@ -1,5 +1,6 @@
-// Personas de bloques para el inicio a pie: cabeza con ojos, cejas, nariz, boca, orejas y pelo; cuello, tronco con
-// camisa y cinturón; brazos con codo y mano; piernas con rodilla y zapato. Miden unos 0,68 bloques (cerca de 2 m).
+// Personas de bloques: cabeza con ojos, cejas, nariz, boca, orejas y pelo; cuello, tronco con camisa y cinturón;
+// brazos con codo y mano; piernas con rodilla y zapato. Miden unos 0,74 bloques sin escalar. El cuerpo gira en la
+// cadera (CADERA), así la misma figura camina, se sienta al volante o se inclina sobre la moto.
 import * as THREE from "./three.js";
 
 const materiales = new Map();
@@ -10,6 +11,7 @@ const m = (hex) => {
 const PIELES = ["#f1c7a0", "#d9a273", "#b67a4f", "#8a5634", "#e8b48c"];
 const PELOS = ["#2b1d14", "#5a3a22", "#1c1c1c", "#9a6a3a", "#3b2a1e"];
 const PANTALONES = ["#2f3e5c", "#3b3b40", "#4a5a3a", "#22304a"];
+const CADERA = .29;
 
 function pieza(padre, w, h, d, color, x = 0, y = 0, z = 0) {
   const malla = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(color));
@@ -29,7 +31,7 @@ function articulacion(padre, x, y, z) {
 
 // brazo: hombro → brazo de la camisa → codo → antebrazo de piel → mano.
 function brazo(cuerpo, lado, camisa, piel) {
-  const hombro = articulacion(cuerpo, lado * .155, .5, 0);
+  const hombro = articulacion(cuerpo, lado * .155, .5 - CADERA, 0);
   pieza(hombro, .07, .13, .08, camisa, 0, -.06, 0);
   const codo = articulacion(hombro, 0, -.13, 0);
   pieza(codo, .06, .11, .065, piel, 0, -.055, 0);
@@ -39,8 +41,8 @@ function brazo(cuerpo, lado, camisa, piel) {
 }
 
 // pierna: cadera → muslo → rodilla → canilla → zapato que apunta al frente (-Z).
-function pierna(cuerpo, lado, pantalon) {
-  const cadera = articulacion(cuerpo, lado * .055, .29, 0);
+function pierna(raiz, lado, pantalon) {
+  const cadera = articulacion(raiz, lado * .055, CADERA, 0);
   pieza(cadera, .085, .15, .095, pantalon, 0, -.075, 0);
   const rodilla = articulacion(cadera, 0, -.15, 0);
   pieza(rodilla, .08, .13, .09, pantalon, 0, -.065, 0);
@@ -51,7 +53,7 @@ function pierna(cuerpo, lado, pantalon) {
 
 // cara: todo va en el frente de la cabeza (z negativo, que es hacia donde mira la persona).
 function cabeza(cuerpo, piel, pelo, semilla) {
-  const c = articulacion(cuerpo, 0, .6, 0);
+  const c = articulacion(cuerpo, 0, .6 - CADERA, 0);
   pieza(c, .15, .16, .15, piel, 0, .02, 0);
   pieza(c, .16, .05, .16, pelo, 0, .115, .005);
   pieza(c, .16, .09, .04, pelo, 0, .065, .06);
@@ -65,21 +67,24 @@ function cabeza(cuerpo, piel, pelo, semilla) {
   pieza(c, .022, .035, .022, new THREE.Color(piel).multiplyScalar(.9).getStyle(), 0, .008, -.085);
   pieza(c, .045, .01, .006, "#9a3b3b", 0, -.025, -.078);
   pieza(c, .06, .035, .06, piel, 0, -.07, 0);
+  // ojo: punto entre los ojos, para poner al piloto con la vista donde la tiene el vehículo.
+  c.add(Object.assign(new THREE.Object3D(), { name: "ojo" }));
+  c.getObjectByName("ojo").position.set(0, .035, -.07);
   return c;
 }
 
 // persona arma una figura; el frente mira a -Z como los vehículos. userData guarda las articulaciones.
 export function persona(camisa, semilla = 0) {
   const piel = PIELES[semilla % PIELES.length], pelo = PELOS[(semilla * 3 + 1) % PELOS.length];
-  const g = new THREE.Group(), cuerpo = articulacion(g, 0, 0, 0);
-  pieza(cuerpo, .2, .22, .12, camisa, 0, .41, 0);
-  pieza(cuerpo, .09, .03, .121, "#fbfaf5", 0, .505, -.001);
-  pieza(cuerpo, .012, .1, .006, new THREE.Color(camisa).multiplyScalar(.75).getStyle(), 0, .44, -.062);
-  pieza(cuerpo, .205, .03, .125, "#3a2a1e", 0, .305, 0);
-  pieza(cuerpo, .03, .022, .01, "#c9a44a", 0, .305, -.064);
-  pieza(cuerpo, .19, .05, .11, PANTALONES[semilla % PANTALONES.length], 0, .27, 0);
+  const g = new THREE.Group(), cuerpo = articulacion(g, 0, CADERA, 0), y = (v) => v - CADERA;
+  pieza(cuerpo, .2, .22, .12, camisa, 0, y(.41), 0);
+  pieza(cuerpo, .09, .03, .121, "#fbfaf5", 0, y(.505), -.001);
+  pieza(cuerpo, .012, .1, .006, new THREE.Color(camisa).multiplyScalar(.75).getStyle(), 0, y(.44), -.062);
+  pieza(cuerpo, .205, .03, .125, "#3a2a1e", 0, y(.305), 0);
+  pieza(cuerpo, .03, .022, .01, "#c9a44a", 0, y(.305), -.064);
+  pieza(cuerpo, .19, .05, .11, PANTALONES[semilla % PANTALONES.length], 0, y(.27), 0);
   const izq = brazo(cuerpo, -1, camisa, piel), der = brazo(cuerpo, 1, camisa, piel);
-  const pi = pierna(cuerpo, -1, PANTALONES[semilla % PANTALONES.length]), pd = pierna(cuerpo, 1, PANTALONES[semilla % PANTALONES.length]);
+  const pi = pierna(g, -1, PANTALONES[semilla % PANTALONES.length]), pd = pierna(g, 1, PANTALONES[semilla % PANTALONES.length]);
   const cab = cabeza(cuerpo, piel, pelo, semilla);
   g.userData = { cuerpo, cabeza: cab, brazos: [izq, der], piernas: [pi, pd], fase: 0 };
   return g;
@@ -93,7 +98,8 @@ export function animar(p, dt, caminando, tiempo = 0) {
   u.piernas.forEach((l, k) => {
     const s = k ? -1 : 1;
     l.cadera.rotation.x = s * paso * abre;
-    l.rodilla.rotation.x = Math.max(0, -s * paso) * abre * 1.1;
+    // La rodilla dobla hacia atrás (+Z) solo cuando la pierna va atrás.
+    l.rodilla.rotation.x = -Math.max(0, -s * paso) * abre * 1.1;
   });
   u.brazos.forEach((b, k) => {
     const s = k ? 1 : -1;
@@ -101,6 +107,32 @@ export function animar(p, dt, caminando, tiempo = 0) {
     b.codo.rotation.x = -.25 - (caminando ? .2 : 0);
     b.hombro.rotation.z = (k ? -1 : 1) * .05;
   });
-  u.cuerpo.position.y = caminando ? Math.abs(Math.cos(u.fase)) * .012 : Math.sin(tiempo * 2) * .003;
+  u.cuerpo.position.y = CADERA + (caminando ? Math.abs(Math.cos(u.fase)) * .012 : Math.sin(tiempo * 2) * .003);
   u.cabeza.rotation.y = caminando ? 0 : Math.sin(tiempo * .7 + p.id) * .35;
+}
+
+// Posturas al manejar, en radianes: [inclinación del tronco, muslo, rodilla, hombro, codo, cabeza].
+// Muslo y hombro positivos llevan la pierna y el brazo hacia adelante; tronco negativo se inclina adelante.
+const POSTURAS = {
+  hipercarro: [.25, 1.45, -1.2, 1.05, -.35, -.2],
+  deportivo: [.2, 1.45, -1.25, 1.05, -.35, -.15],
+  carro: [.55, 1.5, -.25, 1.25, -.2, -.5],
+  moto: [-.38, 1.05, -1.6, .95, -.45, .35],
+};
+
+// piloto sienta a una persona en el vehículo v con la postura de ese vehículo y los ojos donde el vehículo
+// tiene la vista (v.ojo). Queda dentro de la cabina, que se inclina con la moto en las curvas.
+export function piloto(v, camisa, semilla = 0, escala = v.tipo === "moto" ? .7 : .8) {
+  const p = persona(camisa, semilla), u = p.userData;
+  const [tronco, muslo, rodilla, hombro, codo, cabeza] = POSTURAS[v.tipo] ?? POSTURAS.hipercarro;
+  u.cuerpo.rotation.x = tronco;
+  u.piernas.forEach((l, k) => { l.cadera.rotation.x = muslo; l.rodilla.rotation.x = rodilla; l.cadera.rotation.z = (k ? -1 : 1) * (v.tipo === "moto" ? .18 : .05); });
+  u.brazos.forEach((b, k) => { b.hombro.rotation.x = hombro; b.codo.rotation.x = codo; b.hombro.rotation.z = (k ? 1 : -1) * .12; });
+  u.cabeza.rotation.x = cabeza;
+  p.scale.setScalar(escala);
+  p.updateMatrixWorld(true);
+  const ojo = p.getObjectByName("ojo").getWorldPosition(new THREE.Vector3());
+  p.position.copy(v.ojo).sub(ojo);
+  v.cabina.add(p);
+  return p;
 }

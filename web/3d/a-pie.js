@@ -3,7 +3,7 @@
 import * as THREE from "./three.js";
 import { crearVehiculo } from "./vehiculos.js";
 import { puntoCasilla, enCalle } from "./ciudad.js";
-import { persona, animar } from "./personas.js";
+import { persona, animar, piloto } from "./personas.js";
 import { letrero } from "./texturas-lote.js";
 
 export const TIPOS = ["hipercarro", "deportivo", "moto", "carro"];
@@ -46,7 +46,7 @@ export function crearAPie(escena, camara, { rivales, pinturas }) {
     p.rotation.y = rumboFrente;
     p.add(etiqueta(r.nombre, r.color));
     grupo.add(p);
-    return { p, ...r, hacia: null, desde: null, t: 0 };
+    return { p, ...r, semilla: k + 1, hacia: null, desde: null, t: 0, vehiculo: null };
   });
 
   const yo = { pos: lugar(-1.2, 0), rumbo: rumboFrente, paso: 0 };
@@ -77,7 +77,8 @@ export function crearAPie(escena, camara, { rivales, pinturas }) {
           g.t = Math.min(1, g.t + dt / RIVAL_SUBE);
           g.p.position.lerpVectors(g.desde, g.hacia, g.t);
           animar(g.p, dt, g.t < 1, tiempo);
-          if (g.t >= 1) g.p.visible = false;
+          // Al llegar se sienta al volante: la persona que caminaba se quita y aparece el piloto.
+          if (g.t >= 1 && g.p.visible) { g.p.visible = false; piloto(g.vehiculo, g.color, g.semilla); }
         } else animar(g.p, dt, false, tiempo);
       }
       if (subiendo) {
@@ -119,6 +120,7 @@ export function crearAPie(escena, camara, { rivales, pinturas }) {
         if (!otro) return;
         otro.ocupado = true;
         asignacion[k] = otro.tipo;
+        g.vehiculo = otro.v;
         g.desde = g.p.position.clone();
         g.hacia = otro.v.grupo.position.clone().addScaledVector(lado, k % 2 ? .5 : -.5);
         g.p.rotation.y = Math.atan2(-(g.hacia.x - g.desde.x), -(g.hacia.z - g.desde.z));
