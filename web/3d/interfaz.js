@@ -3,10 +3,13 @@
 import { dinero, escritura, metro, suerte, textos, ponerDefs } from "../js/impresos.js";
 import { DATOS, nombreDe, esc, arrancarReloj } from "../js/mesa.js";
 import { textoEvento } from "../js/avisos.js";
+import { SONIDOS } from "../js/sonidos.js";
 
 const POR_CASILLA = { construir: ["Construir", "cuesta"], vender: ["Vender casa", "te dan"], hipotecar: ["Hipotecar", "te dan"], deshipotecar: ["Recuperar", "cuesta"] };
 const ETIQUETA = { no_comprar: "No comprar", retirarse: "Retirarme", usar_carta: "Usar Carta Fianza", quebrar: "Declararme en quiebra", terminar_turno: "Terminar turno" };
 const PERSONAJES = ["gato", "perro", "senor", "abuela", "paloma", "llama"];
+// Los mismos sonidos del tablero 2D. Llegan varios eventos juntos: cada sonido suena una vez por tanda.
+const SONIDO = { dados: "dados", salida: "monedas", cobro: "monedas", subasta_ganada: "monedas", compra: "monedas", arriendo: "monedas", pago: "monedas", construccion: "calle", quiebra: "carcel", comisaria: "sirena" };
 
 // ocupado dice si hay un pedido propio sin respuesta: mientras tanto ningún botón se ofrece.
 export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false }) {
@@ -166,7 +169,11 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     cortar,
     // Lo que pasó, para el registro y el dial.
     eventos(lista) {
+      const sonados = new Set();
+      const sonar = (nombre) => { if (!sonados.has(nombre)) { sonados.add(nombre); SONIDOS[nombre]?.(); } };
       lista.forEach((e, k) => {
+        if (SONIDO[e.tipo]) sonar(SONIDO[e.tipo]);
+        if (e.tipo === "carta") sonar(e.mazo === "caja_vecinal" ? "caja" : "sorpresa");
         const yo = e.jugador === foto?.yo;
         if (e.tipo === "fin") motivoFin = e.motivo ?? "";
         if (e.tipo === "dados") total(String(e.dados[0] + e.dados[1]));

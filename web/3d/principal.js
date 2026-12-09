@@ -12,6 +12,7 @@ import { ambiente } from "./ambiente.js";
 import { cargarModelos, vestirCabina as vestir } from "./modelos.js";
 import { crearRetrovisor } from "./espejos.js";
 import { crearPantalla } from "./pantalla.js";
+import { DATOS, sonar } from "../js/mesa.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
 const SEGUNDOS_TURNO = 20;
@@ -104,7 +105,9 @@ function alConducir(desde, hasta) {
   estado.interfaz.avisar("¡A manejar! Sigue la flecha amarilla hasta tu casilla.");
 }
 
+// llegar: suena la casilla, como en el tablero 2D, y salen la compra o la carta que esperaban.
 function llegar() {
+  if (DATOS[estado.destino]) sonar(DATOS[estado.destino]);
   estado.casilla = estado.destino;
   estado.interfaz.contador(0);
   estado.partida.llegue();
