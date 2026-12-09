@@ -3,12 +3,16 @@
 import { dinero, escritura, metro, suerte, textos, ponerDefs } from "../js/impresos.js";
 import { DATOS, nombreDe, esc, arrancarReloj } from "../js/mesa.js";
 import { textoEvento } from "../js/avisos.js";
+import { SONIDOS } from "../js/sonidos.js";
 
 const POR_CASILLA = { construir: ["Construir", "cuesta"], vender: ["Vender casa", "te dan"], hipotecar: ["Hipotecar", "te dan"], deshipotecar: ["Recuperar", "cuesta"] };
 const ETIQUETA = { no_comprar: "No comprar", retirarse: "Retirarme", usar_carta: "Usar Carta Fianza", quebrar: "Declararme en quiebra", terminar_turno: "Terminar turno" };
 const PERSONAJES = ["gato", "perro", "senor", "abuela", "paloma", "llama"];
+// Los mismos sonidos del tablero 2D. Llegan varios eventos juntos: cada sonido suena una vez por tanda.
+const SONIDO = { dados: "dados", salida: "monedas", cobro: "monedas", subasta_ganada: "monedas", compra: "monedas", arriendo: "monedas", pago: "monedas", construccion: "calle", quiebra: "carcel", comisaria: "sirena" };
 
-export function montarInterfaz(raiz, { alTirar, alAccion }) {
+// ocupado dice si hay un pedido propio sin respuesta: mientras tanto ningún botón se ofrece.
+export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false }) {
   ponerDefs();
   raiz.classList.add("interfaz3d");
   raiz.insertAdjacentHTML("beforeend", `
@@ -22,28 +26,47 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
     </div>
     <dialog class="i3-dialogo i3-compra" aria-labelledby="i3-compra-t"><div class="i3-impreso"></div><h2 id="i3-compra-t"></h2>
       <div class="i3-botones"><button type="button" class="i3-sec" data-r="no_comprar">Saltar</button><button type="button" class="i3-pri" data-r="comprar"></button></div></dialog>
-    <dialog class="i3-dialogo i3-carta" aria-labelledby="i3-carta-t"><h2 id="i3-carta-t" class="i3-oculto"></h2><div class="i3-impreso"></div><button type="button" class="i3-pri" data-r="ok">OK</button></dialog>`);
+    <dialog class="i3-dialogo i3-carta" aria-labelledby="i3-carta-t"><h2 id="i3-carta-t" class="i3-oculto"></h2><div class="i3-impreso"></div><button type="button" class="i3-pri" data-r="ok">OK</button></dialog>
+    <dialog class="i3-dialogo i3-final" aria-labelledby="i3-final-t"><h2 id="i3-final-t"></h2><ol class="i3-tabla" aria-label="Tabla final por patrimonio"></ol><button type="button" class="i3-pri" data-r="otra">Jugar otra partida</button></dialog>
+    <dialog class="i3-dialogo i3-corte" aria-labelledby="i3-corte-t" aria-describedby="i3-corte-p"><h2 id="i3-corte-t"></h2><p id="i3-corte-p">Esta partida ya no se puede seguir. Empieza otra cuando quieras.</p><button type="button" class="i3-pri" data-r="otra">Volver a jugar</button></dialog>`);
   const $ = (s) => raiz.querySelector(s);
-  let foto = null, reloj = null, cuenta = null;
+  let foto = null, reloj = null, cuenta = null, motivoFin = "", finSubasta = 0;
+  // El reloj de la subasta lo lleva el servidor; aquí solo se cuenta hacia atrás desde la última foto.
+  setInterval(() => {
+    const r = raiz.querySelector(".i3-subasta time");
+    if (r) r.textContent = `${Math.max(0, Math.ceil((finSubasta - Date.now()) / 1000))} s`;
+  }, 250);
+
+  // pedir apaga todos los botones; si no hubo conexión, avisa y los vuelve a ofrecer.
+  function pedir(enviar) {
+    raiz.querySelectorAll(".i3-tirar, .i3-acciones button").forEach((x) => { x.disabled = true; });
+    if (enviar?.() !== false) return;
+    anotar("No hay conexión con el servidor.", "menos");
+    if (foto) pintarAcciones(foto);
+  }
 
   $(".i3-tirar").addEventListener("click", () => {
-    const b = $(".i3-tirar");
-    b.disabled = true;
-    if (b.dataset.accion === "tirar") alTirar?.();
-    else if (b.dataset.accion) alAccion?.(b.dataset.accion, {});
+    const accion = $(".i3-tirar").dataset.accion;
+    if (accion === "tirar") pedir(alTirar);
+    else if (accion) pedir(() => alAccion?.(accion, {}));
   });
   $(".i3-compra").addEventListener("click", (e) => {
     const r = e.target.closest("[data-r]")?.dataset.r;
     if (!r) return;
     $(".i3-compra").close();
-    alAccion?.(r, {});
+    pedir(() => alAccion?.(r, {}));
   });
   $(".i3-carta [data-r]").addEventListener("click", () => $(".i3-carta").close());
+  // La final y el corte no se cierran con Escape: ya no hay partida que seguir.
+  for (const d of raiz.querySelectorAll(".i3-final, .i3-corte")) {
+    d.querySelector("[data-r]").addEventListener("click", () => location.reload());
+    d.addEventListener("cancel", (e) => e.preventDefault());
+  }
   $(".i3-acciones").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-accion]");
     if (!b) return;
-    raiz.querySelectorAll(".i3-acciones button").forEach((x) => { x.disabled = true; });
-    alAccion?.(b.dataset.accion, b.dataset.casilla ? { casilla: Number(b.dataset.casilla) } : b.dataset.monto ? { monto: Number(b.dataset.monto) } : {});
+    const datos = b.dataset.casilla ? { casilla: Number(b.dataset.casilla) } : b.dataset.monto ? { monto: Number(b.dataset.monto) } : {};
+    pedir(() => alAccion?.(b.dataset.accion, datos));
   });
 
   function pintarJugadores(f) {
@@ -58,13 +81,14 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
 
   function pintarAcciones(f) {
     const posibles = f.acciones_posibles ?? [], tiene = (a) => posibles.find((x) => x.accion === a);
+    const quieto = ocupado();
     const b = $(".i3-tirar");
     const principal = tiene("tirar") ? ["tirar", "Tirar"] : tiene("terminar_turno") ? ["terminar_turno", "Terminar"] : null;
     b.dataset.accion = principal?.[0] ?? "";
-    b.textContent = principal?.[1] ?? (f.turno === f.yo ? "Espera" : "Turno de otro");
-    b.disabled = !principal;
+    b.textContent = principal?.[1] ?? (f.fase === "terminada" ? "Terminó" : f.turno === f.yo ? "Espera" : "Turno de otro");
+    b.disabled = !principal || quieto;
     const compra = tiene("comprar");
-    if (compra && DATOS[compra.casilla] && !$(".i3-compra").open) {
+    if (compra && !quieto && DATOS[compra.casilla] && !$(".i3-compra").open) {
       const d = DATOS[compra.casilla];
       $(".i3-compra .i3-impreso").innerHTML = d.tipo === "calle" ? escritura(d.k) : metro(d.nombre);
       $("#i3-compra-t").textContent = `¿Comprar ${nombreDe(d)}?`;
@@ -80,7 +104,19 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
       else if (a.accion === "pagar_deuda") otras.push(`<button type="button" data-accion="pagar_deuda">Pagar deuda (${dinero(Number(a.monto) || 0)})</button>`);
       else if (ETIQUETA[a.accion]) otras.push(`<button type="button" data-accion="${a.accion}">${ETIQUETA[a.accion]}</button>`);
     }
-    $(".i3-acciones").innerHTML = otras.join("");
+    $(".i3-acciones").innerHTML = subasta(f) + otras.join("");
+    if (quieto) raiz.querySelectorAll(".i3-acciones button").forEach((x) => { x.disabled = true; });
+  }
+
+  // subasta: qué calle se subasta, quién va ganando y cuánto falta para que cierre.
+  function subasta(f) {
+    const s = f.subasta;
+    if (!s || !DATOS[s.casilla]) return "";
+    finSubasta = Date.now() + Math.max(0, Number(s.segundos) || 0) * 1000;
+    const postor = f.jugadores[s.postor];
+    const quien = !postor ? "Nadie ha ofrecido" : s.postor === f.yo ? `Vas ganando con ${dinero(Number(s.oferta) || 0)}` : `${esc(postor.nombre)} ofrece ${dinero(Number(s.oferta) || 0)}`;
+    const fuera = (s.retirados ?? []).includes(f.yo) ? "<small>Te retiraste de esta subasta</small>" : "";
+    return `<section class="i3-subasta" aria-label="Subasta"><b>Subasta de ${esc(nombreDe(DATOS[s.casilla]))}</b><span>${quien}</span>${fuera}<time aria-hidden="true">${Math.ceil(Math.max(0, Number(s.segundos) || 0))} s</time></section>`;
   }
 
   function anotar(texto, clase = "") {
@@ -91,6 +127,33 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
     $(".i3-registro").append(li);
     while ($(".i3-registro").children.length > 4) $(".i3-registro").firstElementChild.remove();
   }
+  // terminar muestra quién ganó y la tabla final por patrimonio (regla 1.18); el reloj se detiene.
+  function terminar(f) {
+    if ($(".i3-final").open) return;
+    clearInterval(reloj);
+    clearInterval(cuenta);
+    $(".i3-contador").hidden = true;
+    const g = f.jugadores[f.ganador], yo = f.jugadores[f.yo];
+    const porPatrimonio = motivoFin === "patrimonio" ? " por tener más patrimonio" : "";
+    const perdiste = yo?.quebrado ? "Quebraste. " : "Perdiste. ";
+    $("#i3-final-t").textContent = !g ? "La partida terminó." : f.ganador === f.yo ? `¡Ganaste la partida${porPatrimonio}!` : `${perdiste}${g.nombre} ganó la partida${porPatrimonio}.`;
+    const valor = (j) => Number(j.patrimonio ?? j.efectivo) || 0;
+    const orden = f.jugadores.map((j, n) => ({ j, n })).sort((a, b) => (b.n === f.ganador) - (a.n === f.ganador) || valor(b.j) - valor(a.j));
+    $(".i3-tabla").innerHTML = orden.map(({ j, n }) => `<li${n === f.yo ? ' class="yo"' : ""}><b>${esc(j.nombre)}${n === f.yo ? " (tú)" : ""}</b><span>${j.quebrado ? "Quebró" : dinero(valor(j))}</span></li>`).join("");
+    raiz.querySelectorAll(".i3-compra, .i3-carta").forEach((d) => d.open && d.close());
+    $(".i3-final").showModal();
+  }
+  // cortar avisa que se perdió la conexión: nada más se puede hacer en esta página.
+  function cortar(texto) {
+    if ($(".i3-final").open || $(".i3-corte").open) return;
+    clearInterval(reloj);
+    clearInterval(cuenta);
+    $(".i3-contador").hidden = true;
+    raiz.querySelectorAll(".i3-tirar, .i3-acciones button").forEach((x) => { x.disabled = true; });
+    raiz.querySelectorAll(".i3-compra, .i3-carta").forEach((d) => d.open && d.close());
+    $("#i3-corte-t").textContent = texto;
+    $(".i3-corte").showModal();
+  }
   const total = (texto, clase = "") => { const t = $(".i3-total"); t.textContent = texto; t.className = `i3-total ${clase}`; };
 
   return {
@@ -100,11 +163,19 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
       reloj ??= arrancarReloj(Date.now());
       pintarJugadores(f);
       pintarAcciones(f);
+      if (f.fase === "terminada") terminar(f);
     },
+    terminada: () => foto?.fase === "terminada",
+    cortar,
     // Lo que pasó, para el registro y el dial.
     eventos(lista) {
+      const sonados = new Set();
+      const sonar = (nombre) => { if (!sonados.has(nombre)) { sonados.add(nombre); SONIDOS[nombre]?.(); } };
       lista.forEach((e, k) => {
+        if (SONIDO[e.tipo]) sonar(SONIDO[e.tipo]);
+        if (e.tipo === "carta") sonar(e.mazo === "caja_vecinal" ? "caja" : "sorpresa");
         const yo = e.jugador === foto?.yo;
+        if (e.tipo === "fin") motivoFin = e.motivo ?? "";
         if (e.tipo === "dados") total(String(e.dados[0] + e.dados[1]));
         if (["compra", "arriendo", "pago"].includes(e.tipo) && yo) total(`-${dinero(e.monto)}`, "menos");
         if (["salida", "cobro"].includes(e.tipo) && yo) total(`+${dinero(e.monto)}`, "mas");
@@ -119,6 +190,8 @@ export function montarInterfaz(raiz, { alTirar, alAccion }) {
       });
     },
     avisar: (texto) => anotar(texto),
+    // repintar vuelve a ofrecer los botones de la última foto, por ejemplo tras un error del servidor.
+    repintar() { if (foto) pintarAcciones(foto); },
     // Tope de tiempo para llegar manejando a la casilla. Llama alAgotar cuando llega a cero.
     contador(segundos, alAgotar) {
       clearInterval(cuenta);

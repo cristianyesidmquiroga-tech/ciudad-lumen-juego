@@ -1,9 +1,12 @@
 import * as THREE from "./three.js";
 import { dibujarMapa } from "./mapa.js";
+import { crearDados } from "./dados-pantalla.js";
 
 // Tablero digital: velocidad real, barra de revoluciones y marcha, dibujado en un canvas que se actualiza 12 veces por segundo.
 // En los carros, las pantallas del modelo pasan a mostrar ese tablero y el mapa de la ciudad.
+// Cuando alguien tira, los dados ruedan en la pantalla del centro (carros) o en el tablero (moto y fórmula).
 const ANCHO = 256, ALTO = 128;
+const menosMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
 export function crearPantalla() {
   const lienzo = document.createElement("canvas");
@@ -14,6 +17,7 @@ export function crearPantalla() {
   textura.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.MeshBasicMaterial({ map: textura, toneMapped: false });
   let espera = 0, carro = null;
+  const dados = crearDados(() => menosMovimiento.matches);
 
   // regiones busca en la textura del modelo el rectángulo de cada pantalla: la del piloto y la del centro.
   function regiones(geo, W, H) {
@@ -75,16 +79,28 @@ export function crearPantalla() {
       t.flipY = false;
       t.colorSpace = THREE.SRGBColorSpace;
       carro = { g, t, ...regiones(geo, W, H) };
+      // Los dados se pintan aparte con la forma real de la pantalla y luego se estiran como la textura.
+      carro.dados = Object.assign(document.createElement("canvas"), { width: 256, height: Math.max(64, Math.round(256 / carro.aspecto)) });
       return new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
     },
+    lanzarDados: (valores, quien) => { dados.lanzar(valores, quien); espera = 0; },
     actualizar(dt, kmh, fraccion, mapa) {
+      dados.avanzar(dt);
       espera -= dt;
       if (espera > 0) return;
-      espera = 1 / 12;
+      espera = dados.activo() ? 1 / 24 : 1 / 12;
       dibujar(kmh, fraccion);
+      if (dados.activo() && !carro) {
+        dados.dibujar(g, 0, 0, ANCHO, ALTO);
+        textura.needsUpdate = true;
+      }
       if (carro) {
         carro.g.drawImage(lienzo, ...carro.piloto);
-        dibujarMapa(carro.g, carro.centro, carro.aspecto, mapa);
+        if (dados.activo()) {
+          const d = carro.dados;
+          dados.dibujar(d.getContext("2d"), 0, 0, d.width, d.height);
+          carro.g.drawImage(d, ...carro.centro);
+        } else dibujarMapa(carro.g, carro.centro, carro.aspecto, mapa);
         carro.t.needsUpdate = true;
       }
     },

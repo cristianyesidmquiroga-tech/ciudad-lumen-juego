@@ -41,6 +41,11 @@
 .i3-acciones { position: absolute; inset-inline-start: 50%; inset-block-end: 11.6rem; translate: -50% 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; max-inline-size: min(40rem, 92vw); }
 .i3-acciones button { padding: .45rem .8rem; border: 1px solid #ffffff55; border-radius: 999px; background: var(--panel); color: #fff; font: 600 .8rem/1.2 var(--f-texto); }
 .i3-acciones button:hover { background: #2a4170; }
+.i3-subasta { flex-basis: 100%; display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; padding: .55rem .9rem; border: 2px solid var(--oro-luz); border-radius: 14px; background: var(--panel); color: #fff; font-size: .85rem; }
+.i3-subasta b { font: 700 .95rem/1.2 var(--f-ui); color: var(--oro-luz); }
+.i3-subasta span, .i3-subasta small { grid-column: 1; }
+.i3-subasta small { color: #c6cfe4; }
+.i3-subasta time { grid-row: 1 / span 3; grid-column: 2; font: 800 1.5rem/1 var(--f-ui); font-variant-numeric: tabular-nums; }
 
 .i3-dialogo { padding: 1.2rem 1.4rem; border: 0; border-radius: 18px; background: rgb(255 255 255 / .94); text-align: center; color: #121a2b; }
 .i3-dialogo::backdrop { background: rgb(11 20 40 / .35); }
@@ -52,6 +57,14 @@
 .i3-pri { border: 0; background: linear-gradient(180deg, #2a4170, var(--azul)); color: #fff; }
 .i3-sec { border: 1.5px solid #d6deeb; background: #fff; color: var(--azul); }
 .i3-carta .i3-pri { margin-block-start: 1rem; min-inline-size: 7rem; }
+.i3-final, .i3-corte { inline-size: min(24rem, 92vw); }
+.i3-corte p { margin: 0 0 1.2rem; color: #3a4660; text-wrap: pretty; }
+.i3-tabla { margin: 0 0 1.2rem; padding: 0; list-style: none; counter-reset: puesto; display: grid; gap: .35rem; text-align: start; }
+.i3-tabla li { counter-increment: puesto; display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: .5rem; padding: .45rem .7rem; border-radius: 10px; background: #eef2f8; }
+.i3-tabla li::before { content: counter(puesto); font: 800 1rem/1 var(--f-ui); color: var(--oro); }
+.i3-tabla li:first-child { background: #fbefd2; }
+.i3-tabla li.yo b { color: var(--azul); }
+.i3-tabla span { font: 700 .95rem/1 var(--f-ui); font-variant-numeric: tabular-nums; }
 
 @media (width < 700px), (orientation: portrait) {
   .i3-tope { flex-wrap: wrap; gap: .3rem; padding: .35rem; }

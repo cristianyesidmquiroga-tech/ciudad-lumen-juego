@@ -6,8 +6,10 @@ import { CASILLAS } from "./ciudad.js";
 const VERSION = 2;
 const SALTO = 24;
 
-export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEventos, alConducir, alError, alCerrar }) {
-  let foto = null, empezo = false, conduciendo = false;
+// En Difícil no se empieza solo: alVentajas muestra antes cómo juegan las máquinas y la persona decide.
+export async function iniciarPartida({ nombre, color, rivales, nivel }, { alFoto, alEventos, alConducir, alError, alCerrar, alVentajas }) {
+  // cortado: ya se avisó por qué termina la conexión, para no avisarlo dos veces al cerrarse.
+  let foto = null, empezo = false, conduciendo = false, esperando = 0, cortado = false;
   let guardados = { eventos: [], foto: null };
 
   const red = conectar(await direccionServidor(), {
@@ -15,22 +17,33 @@ export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEve
       red.enviar("hola", { version: VERSION });
       red.enviar("crear_sala", { nombre });
     },
-    alMensaje(t, d) {
+    alMensaje(t, d, n) {
+      if (n && n === esperando && (t === "foto" || t === "error")) esperando = 0;
       if (t === "bienvenida") {
         red.enviar("elegir", { color });
-        for (let k = 0; k < rivales; k++) red.enviar("agregar_maquina", { nivel: "normal" });
-        red.enviar("empezar");
+        for (let k = 0; k < rivales; k++) red.enviar("agregar_maquina", { nivel });
+        if (nivel !== "dificil") red.enviar("empezar");
+      } else if (t === "sala") {
+        if (!empezo && nivel === "dificil" && Array.isArray(d.ventajas) && d.ventajas.length) alVentajas?.(d.ventajas.filter((v) => typeof v === "string"));
       } else if (t === "foto") {
         empezo = true;
         recibirFoto(d);
       } else if (t === "eventos") {
         recibirEventos(d.eventos ?? []);
+      } else if (t === "error" && d.codigo === "sala_cerrada") {
+        cortado = true;
+        alCerrar(d.texto ?? "La sala se cerró.", empezo);
       } else if (t === "error") {
+        if (!empezo) cortado = true;
         alError(d.texto ?? "No se pudo hacer eso.", empezo);
         if (!empezo) red.cerrar();
       }
     },
-    alCerrar,
+    // alCerrar(texto, empezo): texto vacío es una caída sin aviso del servidor.
+    alCerrar() {
+      if (!cortado) alCerrar("", empezo);
+      cortado = true;
+    },
   });
 
   function recibirFoto(f) {
@@ -63,9 +76,19 @@ export async function iniciarPartida({ nombre, color, rivales }, { alFoto, alEve
     alConducir(desde, mov.casilla);
   }
 
+  // enviar devuelve false si no hay conexión; si salió, nada se ofrece hasta la respuesta.
+  function enviar(accion, datos = {}) {
+    const n = red.enviar("accion", { accion, ...datos });
+    if (n < 0) return false;
+    esperando = n;
+    return true;
+  }
+
   return {
-    tirar: () => red.enviar("accion", { accion: "tirar" }),
-    accion: (accion, datos) => red.enviar("accion", { accion, ...datos }),
+    empezar: () => red.enviar("empezar") > 0,
+    tirar: () => enviar("tirar"),
+    accion: enviar,
+    ocupado: () => esperando !== 0,
     // llegue suelta lo que esperaba: primero los eventos y luego la foto.
     llegue() {
       conduciendo = false;
