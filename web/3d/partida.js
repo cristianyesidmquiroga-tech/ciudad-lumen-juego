@@ -8,20 +8,25 @@ const SALTO = 24;
 
 // La sala se arma con las máquinas pero no empieza sola: primero todos van a pie a su vehículo (alSala avisa
 // cómo va la sala, con las ventajas de Difícil) y subirseYEmpezar elige el color y arranca la partida.
-export async function iniciarPartida({ nombre, rivales, nivel }, { alFoto, alEventos, alConducir, alError, alCerrar, alSala }) {
+// Con codigo, entra a la sala de otra persona en vez de crear una (varias personas, cada una en su equipo).
+export async function iniciarPartida({ nombre, rivales, nivel, codigo = null }, { alFoto, alEventos, alConducir, alError, alCerrar, alSala, alBienvenida }) {
   // cortado: ya se avisó por qué termina la conexión, para no avisarlo dos veces al cerrarse.
-  let foto = null, empezo = false, conduciendo = false, esperando = 0, cortado = false;
+  // enSala: ya llegó la bienvenida; desde ahí un error (color ocupado, etc.) no corta la conexión.
+  let foto = null, empezo = false, conduciendo = false, esperando = 0, cortado = false, enSala = false;
   let guardados = { eventos: [], foto: null };
 
   const red = conectar(await direccionServidor(), {
     alAbrir() {
       red.enviar("hola", { version: VERSION });
-      red.enviar("crear_sala", { nombre });
+      if (codigo) red.enviar("unirse", { codigo, nombre });
+      else red.enviar("crear_sala", { nombre });
     },
     alMensaje(t, d, n) {
       if (n && n === esperando && (t === "foto" || t === "error")) esperando = 0;
       if (t === "bienvenida") {
-        for (let k = 0; k < rivales; k++) red.enviar("agregar_maquina", { nivel });
+        enSala = true;
+        alBienvenida?.(d);
+        if (!codigo) for (let k = 0; k < rivales; k++) red.enviar("agregar_maquina", { nivel });
       } else if (t === "sala") {
         if (!empezo && Array.isArray(d.puestos)) alSala?.(d);
       } else if (t === "foto") {
@@ -33,9 +38,11 @@ export async function iniciarPartida({ nombre, rivales, nivel }, { alFoto, alEve
         cortado = true;
         alCerrar(d.texto ?? "La sala se cerró.", empezo);
       } else if (t === "error") {
-        if (!empezo) cortado = true;
-        alError(d.texto ?? "No se pudo hacer eso.", empezo);
-        if (!empezo) red.cerrar();
+        // Antes de entrar a una sala el error es definitivo (código que no existe, sala llena, nombre rechazado).
+        const definitivo = !enSala;
+        if (definitivo) cortado = true;
+        alError(d.texto ?? "No se pudo hacer eso.", empezo, { codigo: d.codigo, definitivo });
+        if (definitivo) red.cerrar();
       }
     },
     // alCerrar(texto, empezo): texto vacío es una caída sin aviso del servidor.
@@ -85,6 +92,8 @@ export async function iniciarPartida({ nombre, rivales, nivel }, { alFoto, alEve
 
   return {
     subirseYEmpezar: (color) => red.enviar("elegir", { color }) > 0 && red.enviar("empezar") > 0,
+    elegir: (datos) => red.enviar("elegir", datos) > 0,
+    empezar: () => red.enviar("empezar") > 0,
     tirar: () => enviar("tirar"),
     accion: enviar,
     ocupado: () => esperando !== 0,

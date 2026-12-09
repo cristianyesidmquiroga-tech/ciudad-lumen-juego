@@ -83,6 +83,34 @@ html, body {
   cursor: pointer;
 }
 .panel .secundario[hidden], .ventajas[hidden] { display: none; }
+.panel h2 { margin: 0; font: 800 1.4rem/1.2 "Exo 2", system-ui, sans-serif; text-align: center; }
+.modos { display: grid; gap: 6px; margin: 4px 0; padding: 0; border: 0; }
+.modos legend { margin-bottom: 6px; font-weight: 600; }
+.modos label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 12px; cursor: pointer; }
+.modos label:has(:checked) { border-color: var(--oro); background: rgb(255 210 63 / 0.18); }
+.solo-unirse, .solo-maquinas { display: grid; gap: 8px; }
+.solo-unirse[hidden], .solo-maquinas[hidden] { display: none; }
+#codigo { text-transform: uppercase; letter-spacing: .3em; font-weight: 800; }
+.etiqueta-codigo { margin: 0 !important; text-align: center; opacity: .85; }
+.codigo { display: block; text-align: center; font: 800 2.6rem/1.1 "Exo 2", system-ui, sans-serif; letter-spacing: .25em; color: var(--oro); }
+.puestos { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; }
+.puestos li { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; padding: 8px 12px; border-radius: 12px; border-inline-start: 6px solid var(--c); background: rgb(255 255 255 / .07); }
+.puestos small { grid-column: 1; opacity: .8; }
+.puestos span { grid-row: 1 / span 2; grid-column: 2; font-size: .85rem; opacity: .8; }
+.puestos span.lista { color: #9be3b4; opacity: 1; font-weight: 700; }
+.panel .principal, .listos .principal {
+  min-height: 52px; border: 0; border-radius: 14px; background: var(--oro); color: #1b1b1b;
+  font: 800 1.1rem/1 "Exo 2", system-ui, sans-serif; cursor: pointer;
+}
+.panel .principal:disabled, .listos .principal:disabled { opacity: .5; cursor: default; }
+.listos {
+  position: fixed; inset-block-end: calc(max(16px, env(safe-area-inset-bottom)) + 24px); inset-inline-start: 50%; translate: -50% 0;
+  display: grid; gap: 8px; justify-items: center; inline-size: min(92vw, 420px); padding: 12px 16px; border-radius: 16px;
+  background: var(--vidrio); color: var(--tinta); text-align: center;
+}
+.listos[hidden], .listos .principal[hidden] { display: none; }
+.listos p { margin: 0; font-weight: 600; text-wrap: pretty; }
+.listos .principal { padding: 0 28px; }
 .ventajas { padding: 10px 14px; border: 1px solid var(--oro); border-radius: 12px; background: rgb(255 210 63 / 0.12); font-size: 0.9rem; }
 .ventajas ul { margin: 6px 0 0; padding-inline-start: 18px; display: grid; gap: 4px; }
 .ventajas:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
