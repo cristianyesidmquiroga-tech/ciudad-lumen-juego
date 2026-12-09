@@ -14,7 +14,7 @@ Aquí están las reglas, la historia, las investigaciones y las capturas del dis
 |---|---|---|
 | Servidor | Repo `ciudad-lumen-servidor` (Go) | Decide todo: dados con `crypto/rand`, cartas, dinero, turnos, subastas, deudas y jugadores máquina. Las salas viven en memoria. |
 | Contrato | `ciudad-lumen-servidor/docs/protocolo.md` | Mensajes por WebSocket: la `foto` es la verdad del estado y trae las `acciones_posibles` de cada jugador, y los `eventos` sirven para animar. |
-| Juego web | `web/` de este repo | El tablero del diseño aprobado en HTML, CSS y JS sin framework. No decide reglas: pinta la foto y muestra solo los botones que manda el servidor. |
+| Juego web | `web/` de este repo | La portada es el juego 3D en primera persona (`web/index.html` y `web/3d/`); el tablero del diseño aprobado está en `web/tablero.html`. Ninguno decide reglas: pintan la foto y muestran solo los botones que manda el servidor. |
 | Godot | `escenas/` y `scripts/` de este repo | Espejo del estado con vistas intercambiables; queda para la versión 3D. |
 | Publicación | Coolify en el VPS | La web y el servidor van en contenedores separados: la web con nginx y el servidor con la imagen de `docker/` del servidor. Los pasos están en `ciudad-lumen-servidor/docs/DESPLIEGUE.md`. |
 

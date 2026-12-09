@@ -30,6 +30,11 @@ server {
         try_files $uri =404;
     }
 
+    # El juego 3D es la portada; la dirección vieja del 3D sigue llevando a él.
+    location = /ciudad-3d.html {
+        return 301 /;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }

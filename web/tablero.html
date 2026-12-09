@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciudad Lumen · Jugar</title>
+<meta name="description" content="Juega Ciudad Lumen contra la máquina: compra calles, construye y cobra arriendo. Los lúmenes son de mentira.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Courier+Prime:wght@700&display=swap">
+<link rel="stylesheet" href="css/sala.css">
+<link rel="stylesheet" href="css/tablero.css">
+<link rel="stylesheet" href="css/juego.css">
+<link rel="icon" href="img/fichas/torre.webp" type="image/webp">
+</head>
+<body class="juego">
+<main>
+  <form class="inicio vidrio" id="inicio" novalidate>
+    <h1>Ciudad Lumen</h1>
+    <p class="bajada">Compra calles, construye y cobra arriendo. Juegas contra la máquina.</p>
+    <label for="nombre">Tu nombre</label>
+    <input id="nombre" maxlength="16" autocomplete="off" spellcheck="false" required>
+    <span class="rotulo" id="r-pers">Personaje</span>
+    <div class="personajes" id="personajes" role="group" aria-labelledby="r-pers"></div>
+    <span class="rotulo" id="r-col">Color de tu ficha</span>
+    <div class="colores" id="colores" role="group" aria-labelledby="r-col"></div>
+    <span class="rotulo" id="r-fic">Ficha</span>
+    <div class="fichas" id="fichas" role="group" aria-labelledby="r-fic"></div>
+    <div class="rivales">
+      <label for="maquinas">Máquinas rivales</label>
+      <select id="maquinas"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      <label for="nivel">Nivel</label>
+      <select id="nivel"><option value="facil">Fácil</option><option value="normal" selected>Normal</option><option value="dificil">Difícil</option></select>
+    </div>
+    <div class="ventajas" id="ventajas" tabindex="-1" hidden></div>
+    <button class="boton" id="jugar" type="submit">Jugar</button>
+    <button class="boton sec" id="cambiar" type="button" hidden>Cambiar lo que elegí</button>
+    <p class="aviso-inicio" id="aviso-inicio" role="status"></p>
+    <p class="otra-version"><a href="./">Jugar en 3D: maneja hasta tu casilla</a></p>
+  </form>
+
+  <div class="pantalla dia" hidden>
+    <ul class="jugadores vidrio" aria-label="Jugadores"></ul>
+    <div class="accion vidrio"><small aria-live="polite"></small><span class="reloj-subasta" aria-hidden="true"></span><div class="botones"></div></div>
+    <ul class="bitacora vidrio" aria-label="Lo último que pasó" aria-live="polite"></ul>
+  </div>
+</main>
+
+<dialog class="final vidrio" id="final" aria-labelledby="final-texto">
+  <p id="final-texto"></p>
+  <button class="boton" id="otra" type="button">Jugar otra partida</button>
+</dialog>
+
+<script type="module" src="js/juego.js"></script>
+</body>
+</html>
