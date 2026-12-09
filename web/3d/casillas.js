@@ -3,10 +3,13 @@ import * as THREE from "./three.js";
 import { DATOS } from "../js/mesa.js";
 import { nombreSuerte, dinero } from "../js/impresos.js";
 import { texturas, fachada, letrero, tarjeta, mat, color, materiales as M, caja } from "./texturas-lote.js";
-import { edificio, ESTILO_BARRIO } from "./edificio-detallado.js";
+import { edificio } from "./edificio-detallado.js";
+import { lienzo, fundir, c as colorUnico } from "./hitos-base.js";
+import { HITOS_A } from "./hitos-a.js";
+import { HITOS_B } from "./hitos-b.js";
 
-const BARRIOS = ["puerto", "jardin", "arte", "mercado", "universidad", "ribera", "centro", "colinas"];
-const estiloDe = (d) => ESTILO_BARRIO[Math.max(0, BARRIOS.indexOf(d.k.barrio.img))];
+// Cada calle muestra en bloques lo mismo que la foto de su carta, para reconocerla desde el carro.
+const HITOS = { ...HITOS_A, ...HITOS_B };
 
 export { texturas };
 const ALTO_SUELO = .3;
@@ -30,38 +33,44 @@ function tablero(g, textura, { x = 0, z = 2.6, ancho = 3.2, alto = 1.6, y = 1.2 
 }
 
 // ---------- Calles: lote en venta, casas o torre, con el color del dueño ----------
-function calle(g, d, i) {
+function calle(g, d) {
   const k = d.k;
+  if (HITOS[k.img]) {
+    const hito = new THREE.Group();
+    HITOS[k.img](lienzo(hito));
+    const fundido = fundir(hito);
+    fundido.position.y = ALTO_SUELO;
+    g.add(fundido);
+  }
   g.userData.obra = new THREE.Group(); g.add(g.userData.obra);
   g.userData.cartel = tablero(g, tarjeta({ nombre: k.nombre, foto: k.img, precio: dinero(k.precio), banda: k.barrio.color }), { x: -1.3, z: 2.4, ancho: 2.2, alto: 2.86, y: .9 });
-  arbol(g, 2.2, 2.2, 1);
+}
+
+// Las construcciones tienen la forma de los íconos de la carta: casita de dos aguas con puerta blanca y
+// edificio con ventanas, del color del barrio. Van adelante a la derecha, a la vista desde la calle.
+function construcciones(obra, nivel, barrio) {
+  const L = lienzo(obra), pared = colorUnico(barrio), techo = colorUnico(new THREE.Color(barrio).multiplyScalar(.72).getStyle()), blanco = colorUnico("#fbfaf5");
+  if (nivel === 5) {
+    L.caja(2, 2.6, .8, pared, 1.45, ALTO_SUELO, 1.55);
+    for (let p = 0; p < 3; p++) for (const x of [.95, 1.95]) L.caja(.55, .22, .04, blanco, x, ALTO_SUELO + .7 + p * .7, 1.96);
+    L.caja(2.1, .12, .9, techo, 1.45, ALTO_SUELO + 2.6, 1.55);
+    return;
+  }
+  for (let n = 0; n < nivel; n++) {
+    const x = .55 + n * .6;
+    L.caja(.5, .42, .46, pared, x, ALTO_SUELO, 1.6);
+    L.techo(.56, .3, .52, techo, x, ALTO_SUELO + .42, 1.6, false);
+    L.caja(.12, .24, .03, blanco, x, ALTO_SUELO, 1.84);
+  }
 }
 function pintarCalle(g, d, i, { dueno, color: c, nivel = 0, hipotecada = false }) {
   const obra = g.userData.obra;
   obra.clear();
-  if (dueno === undefined || dueno < 0) {
-    // Lote libre con cerca baja: está a la venta.
-    for (const [w, dd, x, z] of [[5, .3, 0, -2.6], [.3, 5, -2.6, 0], [.3, 5, 2.6, 0]]) obra.add(caja(w, .5, dd, M.madera, x, ALTO_SUELO + .25, z));
-    obra.add(caja(1.4, .1, 1.4, M.arena, .6, ALTO_SUELO + .05, -.4));
-    return;
-  }
+  if (dueno === undefined || dueno < 0) return;
   const marca = color(c, { emissive: new THREE.Color(c), emissiveIntensity: .25 });
   // Borde del color del dueño alrededor del lote.
   for (const [w, dd, x, z] of [[6, .12, 0, -2.94], [.12, 6, -2.94, 0], [.12, 6, 2.94, 0], [6, .12, 0, 2.94]]) obra.add(caja(w, .14, dd, marca, x, ALTO_SUELO + .07, z));
-  const estilo = estiloDe(d);
-  const poner = (e, x, z, pisos, ancho, fondo) => {
-    e.position.set(x, ALTO_SUELO, z); obra.add(e);
-    obra.add(caja(ancho + .3, .14, fondo + .3, marca, x, ALTO_SUELO + pisos + .27, z));
-  };
-  if (nivel === 5) {
-    poner(edificio({ ancho: 4, fondo: 3.4, pisos: 10, estilo: estilo === "madera" ? "concreto" : "vidrio", acento: c, semilla: i + 7 }), 0, -.9, 10, 4, 3.4);
-  } else if (nivel > 0) {
-    // Una casa de dos pisos por nivel, con el remate del color del dueño.
-    const lugares = [[-1.5, -1.5], [1.5, -1.5], [-1.5, .6], [1.5, .6]];
-    for (let n = 0; n < nivel; n++) poner(edificio({ ancho: 2.2, fondo: 1.6, pisos: 2, estilo, acento: c, semilla: i * 4 + n }), lugares[n][0], lugares[n][1], 2, 2.2, 1.6);
-  } else {
-    poner(edificio({ ancho: 3.6, fondo: 2.4, pisos: 1, estilo, acento: c, semilla: i }), 0, -1.4, 1, 3.6, 2.4);
-  }
+  construcciones(obra, nivel, d.k.barrio.color);
   // Banderín del dueño en el poste del letrero.
   obra.add(caja(.08, 1.6, .08, M.piedra, -2.9, ALTO_SUELO + 4.2, 2.4));
   obra.add(caja(.7, .45, .05, marca, -2.5, ALTO_SUELO + 4.7, 2.4));
@@ -129,7 +138,7 @@ export function crearCasilla(i, opciones = {}) {
   g.name = `casilla-${i}`;
   g.userData.indice = i;
   suelo(g);
-  if (d.tipo === "calle") calle(g, d, i);
+  if (d.tipo === "calle") calle(g, d);
   else if (d.tipo === "metro") estacion(g, d);
   else if (d.tipo === "esquina") ESQUINAS[d.letra](g, d);
   else quiosco(g, d);
