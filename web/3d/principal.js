@@ -151,6 +151,7 @@ function alLlegarALaSalida(f) {
     estado.color = yo?.color;
   }
   estado.fase = "jugando";
+  controles.aPie(false);
   $(".capa").hidden = false;
   $("#subir").hidden = $("#aviso-pie").hidden = $("#sala").hidden = $("#listos").hidden = true;
   if (estado.aPie) {
@@ -171,13 +172,14 @@ function fundir() {
 
 function cuadroAPie(dt) {
   const vista = controles.mirar(dt);
-  const cercano = estado.aPie.actualizar(dt, estado.fase === "a-pie" ? controles.leer() : {}, vista);
+  const raton = controles.giroDelRaton();
+  const cercano = estado.aPie.actualizar(dt, estado.fase === "a-pie" ? { ...controles.leer(), raton } : {}, vista);
   $("#al-frente").hidden = estado.fase !== "a-pie" || (Math.abs(vista.giro) < .15 && Math.abs(vista.alto) < .1);
   if (estado.fase !== "a-pie") return;
   estado.cercano = cercano;
   const b = $("#subir");
   b.hidden = !cercano;
-  if (cercano) b.textContent = `Subirse a ${NOMBRES[cercano]}`;
+  if (cercano) b.textContent = `Subirse a ${NOMBRES[cercano]} (Enter)`;
   const p = estado.aPie.posicion();
   sol.position.set(p.x + SOL.x, SOL.y, p.z + SOL.z);
   sol.target.position.copy(p);
@@ -329,6 +331,7 @@ function empezarAPie() {
   estado.rivalesSala = rivales;
   estado.aPie = crearAPie(escena, camara, { rivales, pinturas: COLOR });
   estado.fase = "a-pie";
+  controles.aPie(true);
   $("#elegir").hidden = $("#sala").hidden = true;
   $(".capa").hidden = true;
   $("#mandos").hidden = false;
@@ -344,6 +347,7 @@ function subir() {
     estado.tipo = tipo;
     estado.fase = "subiendo";
     motor.arrancar(tipo);
+    controles.aPie(false);
     controles.alFrente();
     $("#subir").hidden = $("#aviso-pie").hidden = true;
     return;
@@ -358,6 +362,7 @@ function subir() {
   estado.tipo = tipo;
   estado.fase = "subiendo";
   motor.arrancar(tipo);
+  controles.aPie(false);
   controles.alFrente();
   $("#subir").hidden = $("#aviso-pie").hidden = true;
 }
@@ -372,6 +377,7 @@ addEventListener("keydown", (e) => {
 // volverAlInicio: algo falló antes de empezar; se quita la escena a pie y vuelve el panel con el aviso.
 function volverAlInicio(texto) {
   motor.parar();
+  controles.aPie(false);
   estado.aPie?.limpiar();
   Object.assign(estado, { aPie: null, fase: "inicio", enSala: false, sala: null, cercano: null, intentos: [] });
   $("#subir").hidden = $("#aviso-pie").hidden = $("#mandos").hidden = $("#sala").hidden = $("#listos").hidden = $("#minimapa").hidden = true;

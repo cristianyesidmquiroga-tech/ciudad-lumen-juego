@@ -75,7 +75,7 @@ export function crearAPie(escena, camara, { rivales, pinturas }) {
 
   return {
     // actualizar mueve a la persona y la cámara; devuelve el vehículo al que se puede subir, si hay uno cerca.
-    actualizar(dt, { acelerar = 0, frenar = 0, girar = 0 } = {}, vista = { giro: 0, alto: 0 }) {
+    actualizar(dt, { acelerar = 0, frenar = 0, girar = 0, raton = 0 } = {}, vista = { giro: 0, alto: 0 }) {
       tiempo += dt;
       for (const g of gente) {
         if (g.hacia) {
@@ -100,7 +100,8 @@ export function crearAPie(escena, camara, { rivales, pinturas }) {
         return null;
       }
       if (subido) return null;
-      yo.rumbo += girar * GIRO * dt;
+      // El mouse tomado gira a la persona: a la derecha, gira a la derecha.
+      yo.rumbo += girar * GIRO * dt - raton;
       const avance = (acelerar - frenar * .7) * PASO * dt;
       const x = yo.pos.x - Math.sin(yo.rumbo) * avance, z = yo.pos.z - Math.cos(yo.rumbo) * avance;
       if (libre(x, z)) yo.pos.set(x, 0, z);

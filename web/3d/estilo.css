@@ -141,7 +141,7 @@ html, body {
 /* Aparece solo cuando la vista está girada; arriba al centro para no tapar el dial ni los mandos. */
 .al-frente {
   position: fixed;
-  inset-block-start: calc(max(10px, env(safe-area-inset-top)) + 64px);
+  inset-block-start: calc(max(10px, env(safe-area-inset-top)) + 104px);
   inset-inline-start: 50%;
   translate: -50% 0;
   min-height: 44px;

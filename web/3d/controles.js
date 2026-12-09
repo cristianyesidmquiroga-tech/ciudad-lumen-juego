@@ -1,7 +1,9 @@
 // Teclado (W A S D o flechas) y botones táctiles; los dos se pueden usar a la vez.
 // Para mirar alrededor: arrastrar la pantalla (a los lados y un poco arriba y abajo) o dejar apretada Q o E.
 // La vista se queda donde se deja; R, doble clic o doble toque la devuelven al frente.
-const LADO = 2.6, ARRIBA = 0.6, ABAJO = -0.45, VUELTA_TECLA = 1.8;
+// A pie (pie = true) se puede mirar mucho más arriba y abajo, y con un clic el mouse queda tomado: moverlo
+// mira sin arrastrar (como en los juegos en primera persona); Esc lo suelta.
+const LADO = 2.6, ARRIBA = 0.6, ABAJO = -0.45, VUELTA_TECLA = 1.8, ARRIBA_PIE = 1.25, ABAJO_PIE = -1.2, RATON = .0028;
 const TECLAS = {
   KeyW: "acelerar", ArrowUp: "acelerar",
   KeyS: "frenar", ArrowDown: "frenar",
@@ -13,7 +15,9 @@ const limitar = (x, min, max) => Math.max(min, Math.min(max, x));
 
 export function crearControles(mandos, lienzo) {
   const activos = new Map();
-  let arrastre = null, ultimoToque = 0;
+  let arrastre = null, ultimoToque = 0, pie = false, giroRaton = 0;
+  const alto = () => [pie ? ABAJO_PIE : ABAJO, pie ? ARRIBA_PIE : ARRIBA];
+  const tomado = () => document.pointerLockElement === lienzo;
   const vista = { giro: 0, alto: 0 };
   const alFrente = () => { vista.giro = 0; vista.alto = 0; };
   const marcar = (accion, origen, valor) => {
@@ -32,7 +36,16 @@ export function crearControles(mandos, lienzo) {
   addEventListener("keyup", (e) => TECLAS[e.code] && marcar(TECLAS[e.code], e.code, false));
   addEventListener("blur", () => activos.clear());
   for (const boton of mandos.querySelectorAll("[data-control]")) tactil(boton, marcar);
+  lienzo.addEventListener("click", () => {
+    if (pie && !tomado() && lienzo.requestPointerLock) lienzo.requestPointerLock()?.catch?.(() => {});
+  });
+  addEventListener("mousemove", (e) => {
+    if (!tomado()) return;
+    giroRaton += e.movementX * RATON;
+    vista.alto = limitar(vista.alto - e.movementY * RATON, ...alto());
+  });
   lienzo.addEventListener("pointerdown", (e) => {
+    if (tomado()) return;
     lienzo.setPointerCapture(e.pointerId);
     // Doble toque (o doble clic) en menos de 300 ms: vuelve a mirar al frente.
     if (e.timeStamp - ultimoToque < 300) alFrente();
@@ -42,7 +55,7 @@ export function crearControles(mandos, lienzo) {
   lienzo.addEventListener("pointermove", (e) => {
     if (arrastre?.id !== e.pointerId) return;
     vista.giro = limitar(vista.giro - ((e.clientX - arrastre.x) / innerWidth) * 3, -LADO, LADO);
-    vista.alto = limitar(vista.alto - ((e.clientY - arrastre.y) / innerHeight) * 1.6, ABAJO, ARRIBA);
+    vista.alto = limitar(vista.alto - ((e.clientY - arrastre.y) / innerHeight) * 1.6, ...alto());
     arrastre.x = e.clientX;
     arrastre.y = e.clientY;
   });
@@ -66,6 +79,16 @@ export function crearControles(mandos, lienzo) {
       return vista;
     },
     alFrente,
+    // aPie activa la vista de persona; al salir de ella se suelta el mouse y la vista vuelve a su rango.
+    aPie(si) {
+      pie = si;
+      if (!si) {
+        if (tomado()) document.exitPointerLock();
+        vista.alto = limitar(vista.alto, ABAJO, ARRIBA);
+      }
+    },
+    // giroDelRaton: cuánto giró el mouse tomado desde la última vez (a pie gira a la persona).
+    giroDelRaton() { const g = giroRaton; giroRaton = 0; return g; },
   };
 }
 
