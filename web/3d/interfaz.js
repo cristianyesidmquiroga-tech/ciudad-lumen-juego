@@ -69,14 +69,29 @@ export function montarInterfaz(raiz, { alTirar, alAccion, ocupado = () => false 
     pedir(() => alAccion?.(b.dataset.accion, datos));
   });
 
+  // compras: lo que tiene cada jugador, con el color de su barrio, las casas o el edificio y si está hipotecada.
+  function compras(f, n) {
+    const suyas = Object.entries(f.duenos ?? {}).filter(([, d]) => d === n).map(([c]) => Number(c)).filter((c) => DATOS[c]).sort((a, b) => a - b);
+    if (!suyas.length) return '<p class="i3-sin">Todavía no ha comprado nada.</p>';
+    return `<ul class="i3-compras">${suyas.map((c) => {
+      const d = DATOS[c], nivel = Number(f.niveles?.[c] ?? 0), hip = (f.hipotecadas ?? []).includes(c);
+      const color = d.tipo === "calle" ? d.k.barrio.color : "#2b2f36";
+      const obra = nivel === 5 ? "Edificio" : nivel ? "⌂".repeat(nivel) : "";
+      return `<li style="--b:${color}"><span>${esc(nombreDe(d))}</span>${obra ? `<em title="${nivel === 5 ? "Edificio" : `${nivel} casas`}">${obra}</em>` : ""}${hip ? "<small>Hipotecada</small>" : ""}</li>`;
+    }).join("")}</ul>`;
+  }
+
   function pintarJugadores(f) {
+    // Si el menú de alguien estaba abierto, se vuelve a abrir después de repintar con la foto nueva.
+    const abierto = raiz.querySelector(".i3-detalle:popover-open")?.id;
     $(".i3-jugadores").innerHTML = f.jugadores.map((j, n) => {
       const calles = Object.values(f.duenos ?? {}).filter((d) => d === n).length;
       const personaje = PERSONAJES.includes(j.personaje) ? j.personaje : PERSONAJES[n % 6];
       return `<li class="${n === f.turno && f.fase !== "terminada" ? "turno" : ""}${j.quebrado ? " fuera" : ""}" style="--c:${/^#[0-9a-f]{6}$/i.test(j.color) ? j.color : "#888"}">
         <button type="button" popovertarget="i3-det-${n}" aria-label="${esc(j.nombre)}, ${dinero(Number(j.efectivo) || 0)}. Ver detalle"><img src="img/${personaje}.webp" alt="" width="64" height="64"><b>${esc(j.nombre)}${n === f.yo ? " (tú)" : ""}</b><span>${dinero(Number(j.efectivo) || 0)}</span></button>
-        <div class="i3-detalle" id="i3-det-${n}" popover><dl><dt>Calles y estaciones</dt><dd>${calles}</dd><dt>Capital</dt><dd>${dinero(Number(j.patrimonio ?? j.efectivo) || 0)}</dd>${j.en_comisaria ? "<dt>Está en</dt><dd>la Comisaría</dd>" : ""}</dl></div></li>`;
+        <div class="i3-detalle" id="i3-det-${n}" popover><h3>${esc(j.nombre)}${n === f.yo ? " (tú)" : ""}</h3><dl><dt>Efectivo</dt><dd>${dinero(Number(j.efectivo) || 0)}</dd><dt>Calles y estaciones</dt><dd>${calles}</dd><dt>Capital</dt><dd>${dinero(Number(j.patrimonio ?? j.efectivo) || 0)}</dd>${j.en_comisaria ? "<dt>Está en</dt><dd>la Comisaría</dd>" : ""}</dl>${compras(f, n)}</div></li>`;
     }).join("");
+    if (abierto) raiz.querySelector(`#${abierto}`)?.showPopover?.();
   }
 
   function pintarAcciones(f) {
