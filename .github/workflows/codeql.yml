@@ -12,9 +12,14 @@ permissions:
 
 jobs:
   analizar:
-    # CodeQL no lee GDScript; aquí revisa los workflows de GitHub Actions.
+    # CodeQL no lee GDScript; aquí revisa los workflows de GitHub Actions y el JavaScript del cliente web (2D y 3D).
+    # Three.js en web/3d/vendor/ es de terceros y se copió sin cambios: no se analiza.
     runs-on: ${{ github.actor == 'dependabot[bot]' && 'ubuntu-latest' || vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lenguaje: [actions, javascript-typescript]
     permissions:
       security-events: write
       actions: read
@@ -25,9 +30,12 @@ jobs:
           persist-credentials: false
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          languages: actions
+          languages: ${{ matrix.lenguaje }}
           build-mode: none
           queries: security-and-quality
+          config: |
+            paths-ignore:
+              - web/3d/vendor
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          category: "/language:actions"
+          category: "/language:${{ matrix.lenguaje }}"
