@@ -62,19 +62,6 @@ html, body {
   font: inherit;
 }
 
-.fichas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0; padding: 0; border: 0; }
-.fichas legend { margin-bottom: 6px; font-weight: 600; }
-.fichas label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 0 12px;
-  border: 1px solid var(--borde);
-  border-radius: 12px;
-  cursor: pointer;
-}
-.fichas label:has(:checked) { border-color: var(--oro); background: rgb(255 210 63 / 0.18); }
 
 .panel button[type="submit"] {
   min-height: 52px;
@@ -136,6 +123,43 @@ html, body {
   cursor: pointer;
 }
 .al-frente[hidden] { display: none; }
+
+/* Inicio a pie: la ayuda arriba y el botón para subirse abajo al centro, grande para el dedo. */
+.aviso-pie {
+  position: fixed;
+  inset-block-start: max(12px, env(safe-area-inset-top));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  inline-size: min(92vw, 560px);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--vidrio);
+  color: var(--tinta);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: pretty;
+}
+.aviso-pie[hidden], .subir[hidden] { display: none; }
+.subir {
+  position: fixed;
+  inset-block-end: calc(max(16px, env(safe-area-inset-bottom)) + 24px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  min-height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--oro);
+  color: #1b1b1b;
+  font: 800 1.1rem/1 "Exo 2", system-ui, sans-serif;
+  box-shadow: 0 6px 20px #0005;
+  cursor: pointer;
+}
+.subir:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.fundido { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 300ms ease; }
+.fundido.activo { opacity: 1; transition: none; }
+@media (prefers-reduced-motion: reduce) { .fundido { transition: none; } }
 @media (width < 700px), (orientation: portrait) {
   .al-frente { inset-block-start: calc(max(10px, env(safe-area-inset-top)) + 12.5rem); }
 }

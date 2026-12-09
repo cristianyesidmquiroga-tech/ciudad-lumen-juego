@@ -18,6 +18,8 @@ function sobreCalle(i, j) {
 
 export function crearOtros(escena) {
   const autos = new Map();
+  // tipos: el vehículo que cada máquina tomó a pie, por su puesto en la sala.
+  let tipos = new Map();
 
   function quitar(j) {
     escena.remove(autos.get(j).v.grupo);
@@ -30,7 +32,7 @@ export function crearOtros(escena) {
       if (j === foto.yo) return;
       if (jug.quebrado) return autos.has(j) && quitar(j);
       if (!autos.has(j)) {
-        const v = crearVehiculo(RIVALES[j % RIVALES.length], jug.color);
+        const v = crearVehiculo(tipos.get(jug.puesto) ?? RIVALES[j % RIVALES.length], jug.color);
         v.colocar(sobreCalle(jug.posicion, j), puntoCasilla(jug.posicion).dir);
         escena.add(v.grupo);
         autos.set(j, { v, casilla: jug.posicion, cola: [], color: jug.color });
@@ -70,5 +72,5 @@ export function crearOtros(escena) {
   // posiciones da dónde va cada rival, para el mapa.
   const posiciones = () => [...autos.values()].map(({ v, color }) => ({ x: v.grupo.position.x, z: v.grupo.position.z, color }));
 
-  return { actualizar, mover, posiciones };
+  return { actualizar, mover, posiciones, asignar: (porPuesto) => { tipos = porPuesto; } };
 }

@@ -13,10 +13,13 @@ import { cargarModelos, vestirCabina as vestir } from "./modelos.js";
 import { crearRetrovisor } from "./espejos.js";
 import { crearPantalla } from "./pantalla.js";
 import { DATOS, sonar } from "../js/mesa.js";
+import { crearAPie, NOMBRES } from "./a-pie.js";
 
 // Ciudad Lumen en 3D: el servidor decide los dados y la casilla; el jugador maneja hasta ella en primera persona.
 const SEGUNDOS_TURNO = 20;
 const COLOR = { carro: "#e5484d", hipercarro: "#3e63dd", deportivo: "#f76b15", moto: "#0090ff" };
+// Colores que acepta el servidor; si el del vehículo ya lo tiene una máquina, se toma el primero libre.
+const COLORES = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#12a594", "#0090ff", "#3e63dd", "#8e4ec6", "#d6409f", "#8b5a2b"];
 const $ = (s) => document.querySelector(s);
 const menosMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -50,7 +53,9 @@ camara.lookAt(0, 0, 0);
 const reloj = new THREE.Timer();
 const retrovisor = crearRetrovisor(render, escena);
 const pantalla = crearPantalla();
-const estado = { vehiculo: null, tipo: "carro", casilla: 0, destino: 0, partida: null, interfaz: null, enSala: false, foto: null };
+// fase: inicio (panel) → a-pie (camina hasta un vehículo) → subiendo → esperando (la sala arranca) → jugando.
+const estado = { vehiculo: null, tipo: "carro", casilla: 0, destino: 0, partida: null, interfaz: null, enSala: false, foto: null,
+  fase: "inicio", aPie: null, sala: null, cercano: null, color: null, rivales: 0, nivel: "normal" };
 
 function ajustar() {
   const { clientWidth: w, clientHeight: h } = lienzo;
@@ -61,7 +66,7 @@ function ajustar() {
 new ResizeObserver(ajustar).observe(lienzo);
 
 function subirAlVehiculo(casilla) {
-  const v = crearVehiculo(estado.tipo, COLOR[estado.tipo]);
+  const v = crearVehiculo(estado.tipo, estado.color ?? COLOR[estado.tipo]);
   const { punto, dir } = puntoCasilla(casilla);
   v.colocar(punto, dir);
   v.cabina.add(camara);
@@ -82,7 +87,9 @@ function vestirCabina(v) {
 
 // alFoto: la foto es la verdad; si la casilla cambió sin manejar (Comisaría o carta), el vehículo salta.
 function alFoto(f) {
+  const primera = !estado.foto;
   estado.foto = f;
+  if (primera) alLlegarALaSalida(f);
   estado.interfaz.pintar(f);
   const colores = f.jugadores.map((j) => j.color);
   lotes.forEach((g, i) => {
@@ -122,10 +129,46 @@ function llegar() {
   estado.partida.llegue();
 }
 
+// alLlegarALaSalida: la primera foto pone a todos en la línea de salida con su plata; se quita la escena a pie.
+function alLlegarALaSalida(f) {
+  estado.fase = "jugando";
+  $(".capa").hidden = false;
+  $("#subir").hidden = $("#aviso-pie").hidden = true;
+  if (estado.aPie) {
+    fundir();
+    estado.aPie.limpiar();
+    estado.aPie = null;
+  }
+  const empieza = f.jugadores[f.turno];
+  estado.interfaz.avisar(`¡Todos en la línea de salida con ${f.jugadores.length} vehículos! Empieza ${empieza?.nombre ?? ""}.`);
+}
+
+// fundir oscurece un instante la pantalla para pasar del parqueadero a la línea de salida sin salto.
+function fundir() {
+  const f = $("#fundido");
+  f.classList.add("activo");
+  setTimeout(() => f.classList.remove("activo"), menosMovimiento.matches ? 0 : 350);
+}
+
+function cuadroAPie(dt) {
+  const vista = controles.mirar(dt);
+  const cercano = estado.aPie.actualizar(dt, estado.fase === "a-pie" ? controles.leer() : {}, vista);
+  $("#al-frente").hidden = estado.fase !== "a-pie" || (Math.abs(vista.giro) < .15 && Math.abs(vista.alto) < .1);
+  if (estado.fase !== "a-pie") return;
+  estado.cercano = cercano;
+  const b = $("#subir");
+  b.hidden = !cercano;
+  if (cercano) b.textContent = `Subirse a ${NOMBRES[cercano]}`;
+  const p = estado.aPie.posicion();
+  sol.position.set(p.x + 30, 60, p.z + 20);
+  sol.target.position.copy(p);
+}
+
 function cuadro(tiempo) {
   reloj.update(tiempo);
   const dt = Math.min(reloj.getDelta(), 0.05);
   otros.mover(dt);
+  if (estado.aPie && !estado.vehiculo) cuadroAPie(dt);
   const v = estado.vehiculo;
   if (v) {
     const entrada = !recorrido.activo ? { detener: 1 } : recorrido.piloto ? recorrido.pilotar(v) : controles.leer();
@@ -162,14 +205,14 @@ cargarModelos().then(
   () => { $("#error-inicio").textContent = "No cargaron los vehículos. Revisa la conexión y recarga la página."; },
 );
 
-// mostrarVentajas: en Difícil la sala espera; el mismo botón pasa a empezar la partida.
+// mostrarVentajas: en Difícil la sala espera; el mismo botón pasa a ir por el vehículo.
 function mostrarVentajas(ventajas) {
   const caja = $("#ventajas"), b = $("#elegir button[type=submit]");
   caja.innerHTML = "<b>Así juegan las máquinas en Difícil:</b><ul></ul>";
   for (const v of ventajas) caja.querySelector("ul").append(Object.assign(document.createElement("li"), { textContent: v }));
   caja.hidden = false;
   $("#elegir").querySelectorAll("input, select").forEach((x) => { x.disabled = true; });
-  b.textContent = "Empezar partida";
+  b.textContent = "Ir por mi vehículo";
   b.disabled = false;
   $("#cambiar").hidden = false;
   estado.enSala = true;
@@ -177,16 +220,82 @@ function mostrarVentajas(ventajas) {
   $("#cambiar").scrollIntoView({ block: "end", behavior: menosMovimiento.matches ? "auto" : "smooth" });
 }
 $("#cambiar").addEventListener("click", () => location.reload());
+
+// alSala: cuando la sala ya tiene todas las máquinas, en Fácil y Normal se va directo a pie; en Difícil, antes las ventajas.
+function alSala(sala) {
+  estado.sala = sala;
+  if (estado.fase !== "inicio" || sala.puestos.length < estado.rivales + 1) return;
+  const ventajas = (sala.ventajas ?? []).filter((v) => typeof v === "string");
+  if (estado.nivel === "dificil" && ventajas.length) mostrarVentajas(ventajas);
+  else empezarAPie();
+}
+
+// empezarAPie: todos son personas junto a la Salida y los vehículos esperan parqueados.
+function empezarAPie() {
+  const sala = estado.sala;
+  const rivales = sala.puestos.filter((p) => p.puesto !== sala.yo).map((p) => ({ nombre: p.nombre, color: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#888888", puesto: p.puesto }));
+  estado.rivalesSala = rivales;
+  estado.aPie = crearAPie(escena, camara, { rivales, pinturas: COLOR });
+  estado.fase = "a-pie";
+  $("#elegir").hidden = true;
+  $(".capa").hidden = true;
+  $("#mandos").hidden = false;
+  $("#aviso-pie").hidden = false;
+}
+
+// subir: la persona se sube al vehículo que tiene cerca; las máquinas toman los demás y arranca la partida.
+function subir() {
+  const tipo = estado.cercano;
+  if (estado.fase !== "a-pie" || !tipo) return;
+  if (!estado.aPie.subir(tipo, (asignacion) => {
+    const usados = new Set(estado.rivalesSala.map((r) => r.color.toLowerCase()));
+    estado.color = usados.has(COLOR[tipo]) ? COLORES.find((c) => !usados.has(c)) : COLOR[tipo];
+    otros.asignar(new Map(estado.rivalesSala.map((r, k) => [r.puesto, asignacion[k]])));
+    estado.fase = "esperando";
+    if (!estado.partida.subirseYEmpezar(estado.color)) volverAlInicio("Se perdió la conexión con el servidor del juego.");
+  })) return;
+  estado.tipo = tipo;
+  estado.fase = "subiendo";
+  controles.alFrente();
+  $("#subir").hidden = $("#aviso-pie").hidden = true;
+}
+$("#subir").addEventListener("click", subir);
+addEventListener("keydown", (e) => {
+  if ((e.code === "Enter" || e.code === "Space") && estado.fase === "a-pie" && estado.cercano) {
+    e.preventDefault();
+    subir();
+  }
+});
+
+// volverAlInicio: algo falló antes de empezar; se quita la escena a pie y vuelve el panel con el aviso.
+function volverAlInicio(texto) {
+  estado.aPie?.limpiar();
+  Object.assign(estado, { aPie: null, fase: "inicio", enSala: false, sala: null, cercano: null });
+  $("#subir").hidden = $("#aviso-pie").hidden = $("#mandos").hidden = true;
+  $("#elegir").hidden = false;
+  $(".capa").hidden = false;
+  $(".capa").replaceChildren();
+  $("#elegir").querySelectorAll("input, select").forEach((x) => { x.disabled = false; });
+  $("#ventajas").hidden = $("#cambiar").hidden = true;
+  $("#elegir button[type=submit]").textContent = "Jugar";
+  $("#elegir button[type=submit]").disabled = false;
+  $("#error-inicio").textContent = texto;
+  camara.position.set(58, 32, 58);
+  camara.rotation.set(0, 0, 0);
+  camara.lookAt(0, 0, 0);
+}
 $("#al-frente").addEventListener("click", () => controles.alFrente());
 
 $("#elegir").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (estado.enSala) {
-    $("#elegir button[type=submit]").disabled = estado.partida.empezar();
+    $("#ventajas").hidden = $("#cambiar").hidden = true;
+    empezarAPie();
     return;
   }
   const datos = new FormData(e.currentTarget);
-  estado.tipo = datos.get("ficha");
+  estado.rivales = Number(datos.get("rivales"));
+  estado.nivel = datos.get("nivel");
   $("#elegir button[type=submit]").disabled = true;
   $("#error-inicio").textContent = "";
   estado.interfaz = montarInterfaz($(".capa"), {
@@ -195,7 +304,7 @@ $("#elegir").addEventListener("submit", async (e) => {
     ocupado: () => estado.partida?.ocupado() ?? false,
   });
   estado.partida = await iniciarPartida(
-    { nombre: datos.get("nombre").trim(), color: COLOR[estado.tipo], rivales: Number(datos.get("rivales")), nivel: datos.get("nivel") },
+    { nombre: datos.get("nombre").trim(), rivales: estado.rivales, nivel: estado.nivel },
     {
       alFoto: (f) => {
         $("#elegir").hidden = true;
@@ -207,24 +316,20 @@ $("#elegir").addEventListener("submit", async (e) => {
         mostrarDados(lista);
       },
       alConducir,
-      alVentajas: mostrarVentajas,
+      alSala,
       alError: (texto, empezo) => {
         if (empezo) {
           estado.interfaz.avisar(texto);
           return estado.interfaz.repintar();
         }
-        $("#error-inicio").textContent = texto;
-        $("#elegir button[type=submit]").disabled = false;
-        $(".capa").replaceChildren();
+        volverAlInicio(texto);
       },
       alCerrar: (texto, empezo) => {
         if (empezo) {
           if (!estado.interfaz.terminada()) estado.interfaz.cortar(texto || "Se perdió la conexión con el servidor.");
           return;
         }
-        $("#error-inicio").textContent = texto || "No se pudo conectar con el servidor del juego.";
-        $("#elegir button[type=submit]").disabled = false;
-        $(".capa").replaceChildren();
+        volverAlInicio(texto || "No se pudo conectar con el servidor del juego.");
       },
     },
   );
